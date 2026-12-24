@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Columbian Exchange Bio-Ledger</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6eedc;
+      --parchment-deep: #eadcc0;
+      --parchment-card: rgba(247, 239, 222, 0.94);
+      --ink: #2c2117;
+      --ink-muted: #5c4936;
+      --gold: #a97c38;
+      --gold-bright: #c89643;
+      --sage: #4a6b4e;
+      --sage-light: #e0eadf;
+      --crimson: #9e3128;
+      --crimson-light: #f6dedb;
+      --indigo: #2e4b66;
+      --border: #9a805d;
+      --shadow: 0 6px 20px rgba(44, 33, 23, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e9ddc4;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Full-viewport UI overlay layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Title Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(246, 238, 220, 0.35) 0%, rgba(44, 33, 23, 0.45) 100%);
+      transition: opacity 0.35s ease;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, rgba(250, 244, 230, 0.96) 0%, rgba(238, 226, 200, 0.96) 100%);
+      border: 2px solid var(--gold);
+      outline: 1px solid rgba(44, 33, 23, 0.35);
+      outline-offset: -7px;
+      border-radius: 10px;
+      padding: 26px 30px 24px;
+      box-shadow: 0 18px 44px rgba(32, 22, 12, 0.38);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 4.2vw, 38px);
+      line-height: 1.12;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .title-sub {
+      margin: 0 auto 16px;
+      font-size: clamp(14px, 1.9vw, 16px);
+      line-height: 1.45;
+      color: var(--ink-muted);
+      max-width: 46ch;
+    }
+
+    .title-medallions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .title-medallions img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(44, 33, 23, 0.25));
+    }
+
+    .title-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 10px 18px;
+      min-height: 44px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--parchment);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 6px rgba(44, 33, 23, 0.14);
+    }
+
+    .btn:hover {
+      background: #fff9ec;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #4b6e4f 0%, #37533b 100%);
+      color: #fbf6ea;
+      border-color: #29402c;
+      padding: 11px 24px;
+      font-size: 16px;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #567d5a 0%, #3f5e44 100%);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #c29142 0%, #9b6f2b 100%);
+      color: #fff9ee;
+      border-color: #77531d;
+    }
+
+    .btn-gold:hover {
+      background: linear-gradient(180deg, #d19e4b 0%, #a97a31 100%);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 5px 11px;
+      font-size: 13px;
+    }
+
+    .btn-icon {
+      min-width: 40px;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .btn.active {
+      background: var(--indigo);
+      color: #fbf6ea;
+      border-color: #1f3549;
+    }
+
+    /* Top HUD Bar */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--parchment-card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .year-display {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+      padding-right: 8px;
+      border-right: 1px solid rgba(154, 128, 93, 0.45);
+    }
+
+    .year-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .year-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding: 0 6px;
+    }
+
+    .stat-pill .label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .stat-pill .value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.positive .value { color: var(--sage); }
+    .stat-pill.warning .value { color: var(--crimson); }
+
+    /* Center-top objective pill */
+    #objective-banner {
+      background: rgba(249, 242, 226, 0.94);
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+      padding: 6px 14px;
+      box-shadow: var(--shadow);
+      max-width: 390px;
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    #objective-banner strong {
+      color: var(--indigo);
+    }
+
+    /* Toast notification stack */
+    #toast-area {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 15;
+      width: min(460px, 90vw);
+    }
+
+    .toast {
+      background: rgba(248, 241, 225, 0.96);
+      border: 1.5px solid var(--gold);
+      border-left: 5px solid var(--sage);
+      border-radius: 7px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 18px rgba(44, 33, 23, 0.24);
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--ink);
+      animation: toastIn 0.25s ease;
+    }
+
+    .toast.alert {
+      border-left-color: var(--crimson);
+      background: rgba(252, 237, 234, 0.97);
+    }
+
+    .toast.milestone {
+      border-left-color: var(--gold-bright);
+      background: rgba(254, 248, 231, 0.98);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Dispatch Dock */
+    #bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      transition: opacity 0.22s ease;
+    }
+
+    body.ledger-open #bottom-hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #dispatch-dock {
+      background: var(--parchment-card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      box-shadow: var(--shadow);
+      max-width: min(920px, 96vw);
+      width: fit-content;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(4px);
+    }
+
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .dock-instruction {
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--indigo);
+      color: #fbf6ea;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .quarantine-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: rgba(255, 251, 240, 0.9);
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 34px;
+    }
+
+    .quarantine-toggle.on {
+      background: var(--sage-light);
+      border-color: var(--sage);
+      color: #27442a;
+    }
+
+    .quarantine-toggle.off {
+      background: var(--crimson-light);
+      border-color: var(--crimson);
+      color: #77211a;
+    }
+
+    .cargo-strip {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .cargo-card {
+      flex: 0 0 auto;
+      min-width: 108px;
+      max-width: 132px;
+      background: rgba(255, 250, 239, 0.92);
+      border: 1.5px solid rgba(154, 128, 93, 0.65);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cargo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .cargo-card.selected {
+      border: 2px solid var(--indigo);
+      background: #eef4f9;
+      box-shadow: 0 0 0 2px rgba(46, 75, 102, 0.22);
+    }
+
+    .cargo-card.pathogen {
+      border-color: rgba(158, 49, 40, 0.6);
+      background: rgba(252, 238, 235, 0.92);
+    }
+
+    .cargo-card img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .cargo-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .cargo-tag {
+      font-size: 11px;
+      line-height: 1.15;
+      color: var(--ink-muted);
+    }
+
+    /* Bio-Ledger Side Drawer */
+    #ledger-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 94vw);
+      background: linear-gradient(180deg, #f8f1e1 0%, #efe2c6 100%);
+      border-left: 2px solid var(--gold);
+      box-shadow: -8px 0 32px rgba(32, 22, 12, 0.32);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(102%);
+      visibility: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
+      pointer-events: auto;
+    }
+
+    #ledger-drawer.open {
+      transform: translateX(0);
+      visibility: visible;
+    }
+
+    .drawer-header {
+      padding: 14px 18px;
+      border-bottom: 1.5px solid rgba(154, 128, 93, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(235, 221, 193, 0.7);
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    .drawer-tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(154, 128, 93, 0.45);
+      background: rgba(242, 231, 208, 0.6);
+    }
+
+    .drawer-tab {
+      flex: 1;
+      padding: 9px 8px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+    }
+
+    .drawer-tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--indigo);
+      background: rgba(255, 250, 239, 0.7);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chart-box {
+      background: rgba(255, 251, 242, 0.9);
+      border: 1px solid rgba(154, 128, 93, 0.55);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      margin-top: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .region-ledger-card {
+      background: rgba(255, 251, 242, 0.88);
+      border: 1px solid rgba(154, 128, 93, 0.5);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .region-ledger-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .region-ledger-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .region-ledger-pop {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .meter-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .meter-track {
+      height: 7px;
+      background: rgba(154, 128, 93, 0.28);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .species-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .species-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: rgba(234, 220, 192, 0.75);
+      border: 1px solid rgba(154, 128, 93, 0.45);
+    }
+
+    .species-chip img {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+    }
+
+    .log-entry {
+      background: rgba(255, 251, 242, 0.9);
+      border-left: 4px solid var(--gold);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .log-entry.alert { border-left-color: var(--crimson); }
+    .log-entry.positive { border-left-color: var(--sage); }
+
+    .log-year {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .milestone-item {
+      background: rgba(255, 251, 242, 0.9);
+      border: 1px solid rgba(154, 128, 93, 0.5);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .milestone-item.done {
+      border-color: var(--sage);
+      background: rgba(224, 234, 223, 0.65);
+    }
+
+    .milestone-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .milestone-item.done .milestone-check {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #fff;
+    }
+
+    /* End-of-Expedition Report Modal */
+    #report-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(32, 22, 12, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #report-modal.hidden {
+      display: none;
+    }
+
+    .report-card {
+      width: min(580px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #faf4e6 0%, #ede0c4 100%);
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 22px 26px;
+      box-shadow: 0 20px 50px rgba(24, 16, 8, 0.45);
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .report-stat {
+      background: rgba(255, 252, 245, 0.9);
+      border: 1px solid rgba(154, 128, 93, 0.5);
+      border-radius: 7px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .report-stat .big {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .report-stat .small {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Responsive adjustments for editor-pane (~820px) and phone landscape (844x390) */
+    @media (max-width: 900px) {
+      #objective-banner {
+        display: none;
+      }
+      .year-value {
+        font-size: 18px;
+      }
+      .stat-pill .value {
+        font-size: 14px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      #dispatch-dock {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .cargo-card {
+        min-width: 88px;
+        padding: 4px 6px;
+      }
+      .cargo-card img {
+        width: 32px;
+        height: 32px;
+      }
+      .cargo-tag {
+        display: none;
+      }
+      .title-card {
+        padding: 16px 20px;
+      }
+      .title-medallions img {
+        width: 38px;
+        height: 38px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay (sits over live animated atlas map) -->
+  <div id="title-overlay">
+    <div class="title-card interactive">
+      <div class="title-eyebrow">Grade 7 Social Studies • Historical Ecology Sim</div>
+      <h1>Columbian Exchange<br>Bio-Ledger</h1>
+      <p class="title-sub">
+        Chart the post-1492 biological exchange across the Americas, Europe, Africa, and Asia.
+        Route crops, livestock, and trade ships across the Atlantic—and observe how calories,
+        mobility, and pathogens reshaped world demographics.
+      </p>
+      <div class="title-medallions">
+        <img src="assets/sprites/medallion_potato.png" alt="Potatoes">
+        <img src="assets/sprites/medallion_maize.png" alt="Maize">
+        <img src="assets/sprites/medallion_horse.png" alt="Horses">
+        <img src="assets/sprites/medallion_sugarcane.png" alt="Sugarcane">
+        <img src="assets/sprites/medallion_pathogen.png" alt="Pathogens">
+      </div>
+      <div class="title-actions">
+        <button id="start-btn" class="btn btn-primary" type="button">Start Expedition (1492)</button>
+        <button id="sandbox-btn" class="btn" type="button">Open Sandbox</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="ui-layer" style="display: none;">
+    <div id="top-hud">
+      <div class="hud-plate interactive">
+        <div class="year-display">
+          <span class="year-label">Chronicle</span>
+          <span id="hud-year" class="year-value">1492</span>
+        </div>
+        <div class="speed-controls">
+          <button id="btn-pause" class="btn btn-icon" type="button" title="Pause / Resume">▮▮</button>
+          <button id="btn-speed1" class="btn btn-sm active" type="button">1×</button>
+          <button id="btn-speed2" class="btn btn-sm" type="button">2×</button>
+          <button id="btn-step" class="btn btn-sm" type="button" title="Advance 5 Years">+5 Yr</button>
+        </div>
+      </div>
+
+      <div id="objective-banner" class="interactive">
+        <strong>Next Milestone:</strong> <span id="objective-text">Route Potatoes or Maize to Europe or Asia</span>
+      </div>
+
+      <div class="hud-plate interactive">
+        <div class="stat-pill">
+          <span class="label">Treasury</span>
+          <span id="hud-coins" class="value">120</span>
+        </div>
+        <div class="stat-pill positive">
+          <span class="label">Milestones</span>
+          <span id="hud-milestones" class="value">0/5</span>
+        </div>
+        <button id="btn-ledger" class="btn btn-gold btn-sm" type="button">Bio-Ledger</button>
+        <button id="btn-mute" class="btn btn-icon" type="button" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <div id="bottom-hud">
+      <div id="dispatch-dock" class="interactive">
+        <div class="dock-header">
+          <div id="dock-instruction" class="dock-instruction">
+            <span class="step-badge">Step 1</span>
+            <span>Select a region on the map to load biological cargo</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button id="btn-quarantine" class="quarantine-toggle off" type="button" title="Toggle ship quarantine inspection for Old World voyages">
+              Quarantine: OFF
+            </button>
+            <button id="btn-cancel-route" class="btn btn-sm" type="button" style="display:none;">Clear</button>
+          </div>
+        </div>
+        <div id="cargo-strip" class="cargo-strip"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-area"></div>
+
+  <!-- Toggleable Bio-Ledger Side Drawer -->
+  <aside id="ledger-drawer" aria-label="Historical Bio-Ledger">
+    <div class="drawer-header">
+      <h2>Historical Bio-Ledger</h2>
+      <button id="btn-close-ledger" class="btn btn-sm" type="button">Close ×</button>
+    </div>
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-tab="demographics" type="button">Demographics</button>
+      <button class="drawer-tab" data-tab="chronicle" type="button">Field Notes</button>
+      <button class="drawer-tab" data-tab="milestones" type="button">Milestones</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- End-of-Expedition Report Modal -->
+  <div id="report-modal" class="hidden">
+    <div class="report-card interactive">
+      <div class="title-eyebrow">Expedition Complete • 1492–1700 Synthesis</div>
+      <h2 id="report-title" style="margin: 4px 0 8px; font-size: 26px;">Hemispheric Bio-Ledger Report</h2>
+      <p id="report-summary" style="margin: 0 0 12px; font-size: 15px; color: var(--ink-muted); line-height: 1.45;"></p>
+      <div class="report-grid">
+        <div class="report-stat">
+          <div id="rep-transfers" class="big">0</div>
+          <div class="small">Bio-Transfers</div>
+        </div>
+        <div class="report-stat">
+          <div id="rep-milestones" class="big">0/5</div>
+          <div class="small">Milestones</div>
+        </div>
+        <div class="report-stat">
+          <div id="rep-score" class="big">0</div>
+          <div class="small">Historian Score</div>
+        </div>
+      </div>
+      <div id="report-takeaways" style="display:flex; flex-direction:column; gap:6px; margin-bottom:16px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <button id="btn-continue-sandbox" class="btn" type="button">Continue Exploring</button>
+        <button id="btn-restart" class="btn btn-primary" type="button">New Expedition (1492)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

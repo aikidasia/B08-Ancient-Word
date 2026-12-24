@@ -1,0 +1,81 @@
+{
+  "printer_work": {
+    "files": [
+      {
+        "type": "image",
+        "key": "printer_work__f000",
+        "url": "assets/printer_work/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f001",
+        "url": "assets/printer_work/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f002",
+        "url": "assets/printer_work/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f003",
+        "url": "assets/printer_work/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f004",
+        "url": "assets/printer_work/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f005",
+        "url": "assets/printer_work/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f006",
+        "url": "assets/printer_work/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f007",
+        "url": "assets/printer_work/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f008",
+        "url": "assets/printer_work/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f009",
+        "url": "assets/printer_work/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f010",
+        "url": "assets/printer_work/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f011",
+        "url": "assets/printer_work/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f012",
+        "url": "assets/printer_work/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "printer_work__f013",
+        "url": "assets/printer_work/frame_013.png"
+      },
+      {
+        "type": "animation",
+        "key": "printer_work__anims",
+        "url": "assets/printer_work/animation.json"
+      }
+    ]
+  }
+}

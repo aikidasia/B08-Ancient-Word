@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Astrolabe &amp; Trade Winds</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Diegetic UI Layer -->
+  <div id="ui-root">
+    <!-- Title Overlay (over live animated portolan chart) -->
+    <div id="title-overlay" class="overlay-screen active">
+      <div class="parchment-card title-card">
+        <div class="ornament-rule">✦ 1488 · ATLANTIC PORTOLAN CHART ✦</div>
+        <h1 class="game-title">Astrolabe &amp; Trade Winds</h1>
+        <p class="game-subtitle">
+          Harness the <strong>Volta do Mar</strong> Atlantic gyre with lateen sails and a brass mariner's astrolabe to round the <strong>Cape of Good Hope</strong>.
+        </p>
+        <div class="title-tips">
+          <div class="tip-pill"><span class="tip-key">A / D</span> Steer Helm</div>
+          <div class="tip-pill"><span class="tip-key">W / S</span> Trim Lateen Sails</div>
+          <div class="tip-pill"><span class="tip-key">SPACE</span> Sight Astrolabe</div>
+          <div class="tip-pill"><span class="tip-key">E</span> Dock / Resupply</div>
+        </div>
+        <div id="best-record-badge" class="record-badge hidden"></div>
+        <button id="btn-start" class="brass-btn primary-btn" type="button" disabled>
+          Preparing Chart…
+        </button>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud-overlay" class="hud-layer hidden">
+      <!-- Top Resource & Navigation Bar -->
+      <div class="hud-top">
+        <div class="hud-meters">
+          <div class="meter-chip" id="chip-water" title="Fresh Water">
+            <span class="meter-label">Water</span>
+            <div class="meter-bar"><div class="meter-fill water-fill" id="bar-water"></div></div>
+            <span class="meter-val" id="val-water">100</span>
+          </div>
+          <div class="meter-chip" id="chip-citrus" title="Vitamin C / Citrus">
+            <span class="meter-label">Citrus</span>
+            <div class="meter-bar"><div class="meter-fill citrus-fill" id="bar-citrus"></div></div>
+            <span class="meter-val" id="val-citrus">100</span>
+          </div>
+          <div class="meter-chip" id="chip-morale" title="Crew Morale">
+            <span class="meter-label">Morale</span>
+            <div class="meter-bar"><div class="meter-fill morale-fill" id="bar-morale"></div></div>
+            <span class="meter-val" id="val-morale">100</span>
+          </div>
+          <div class="meter-chip" id="chip-hull" title="Hull Integrity">
+            <span class="meter-label">Hull</span>
+            <div class="meter-bar"><div class="meter-fill hull-fill" id="bar-hull"></div></div>
+            <span class="meter-val" id="val-hull">100</span>
+          </div>
+          <div class="stat-pill gold-pill" title="Gold Reserves (Ducats)">
+            <span class="stat-k">Gold</span>
+            <span class="stat-v" id="val-gold">120</span>
+          </div>
+        </div>
+
+        <div class="hud-nav-info">
+          <div class="stat-pill">
+            <span class="stat-k">Day</span>
+            <span class="stat-v" id="val-day">1</span>
+          </div>
+          <div class="stat-pill lat-pill" id="pill-lat">
+            <span class="stat-k">Lat</span>
+            <span class="stat-v" id="val-lat">38°N</span>
+          </div>
+          <div class="stat-pill zone-pill">
+            <span class="stat-v" id="val-zone">NE Trades</span>
+          </div>
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <!-- Contextual Alert Toast -->
+      <div id="hud-toast" class="hud-toast hidden" aria-live="polite"></div>
+
+      <!-- Bottom Helm & Sail Controls -->
+      <div class="hud-bottom">
+        <div class="helm-cluster">
+          <button id="btn-port" class="ctrl-btn" type="button" aria-label="Steer Port (Left)">◀ Port</button>
+          <button id="btn-stbd" class="ctrl-btn" type="button" aria-label="Steer Starboard (Right)">Stbd ▶</button>
+          <div class="sail-gauge" id="sail-gauge">
+            <div class="gauge-row">
+              <span class="gauge-label">Speed</span>
+              <span class="gauge-val" id="val-speed">0.0 kt</span>
+            </div>
+            <div class="gauge-row">
+              <span class="gauge-label">Trim</span>
+              <span class="gauge-badge" id="val-trim">Optimal</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-cluster">
+          <button id="btn-trim-in" class="ctrl-btn" type="button" aria-label="Trim Sail In">Sail ▲</button>
+          <button id="btn-trim-out" class="ctrl-btn" type="button" aria-label="Ease Sail Out">Sail ▼</button>
+          <button id="btn-astrolabe" class="brass-btn hud-action-btn" type="button">
+            ☀ Astrolabe
+          </button>
+          <button id="btn-emergency" class="ctrl-btn emergency-btn" type="button" title="Spend 25 Gold for Loyalty &amp; Citrus">
+            🍊 Ration (25g)
+          </button>
+          <button id="btn-dock" class="brass-btn hud-action-btn hidden" type="button">
+            ⚓ Dock (E)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brass Mariner's Astrolabe Sighting Modal -->
+    <div id="astrolabe-overlay" class="overlay-screen hidden">
+      <div class="parchment-card astrolabe-card">
+        <div class="ornament-rule">MARINER'S ASTROLABE · HORIZON SIGHTING</div>
+        <div class="astrolabe-stage" id="astrolabe-stage">
+          <img src="assets/sprites/astrolabe.png" alt="Brass Mariner's Astrolabe" class="astrolabe-img">
+          <div class="horizon-line" id="astro-horizon"></div>
+          <div class="target-beam" id="astro-target">
+            <span class="sun-orb">☀</span>
+          </div>
+          <div class="alidade-bar" id="astro-alidade">
+            <div class="alidade-needle"></div>
+          </div>
+        </div>
+        <p class="astro-hint" id="astro-hint">
+          Use <strong>W / S</strong> or slider to align the brass pointer with the golden sunbeam, then lock!
+        </p>
+        <div class="astro-slider-row">
+          <input id="astro-slider" type="range" min="-70" max="70" step="0.5" value="0" aria-label="Alidade Angle">
+        </div>
+        <div class="modal-actions">
+          <button id="btn-astro-lock" class="brass-btn primary-btn" type="button">Lock Sighting (Space)</button>
+          <button id="btn-astro-cancel" class="ctrl-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coastal Port Resupply Modal -->
+    <div id="port-overlay" class="overlay-screen hidden">
+      <div class="parchment-card port-card">
+        <div class="ornament-rule">HARBOR RESUPPLY</div>
+        <h2 class="port-title" id="port-name">Funchal, Madeira</h2>
+        <p class="port-desc" id="port-desc">Trade gold ducats for fresh provisions and oak hull repairs.</p>
+        <div class="port-gold-bar">Gold Reserves: <strong id="port-gold">120</strong> Ducats</div>
+        <div class="port-offers">
+          <button id="btn-buy-water" class="offer-btn" type="button">
+            <span class="offer-title">Fresh Water Casks</span>
+            <span class="offer-fx">+40 Water</span>
+            <span class="offer-cost">20 Gold</span>
+          </button>
+          <button id="btn-buy-citrus" class="offer-btn" type="button">
+            <span class="offer-title">High-Grade Citrus</span>
+            <span class="offer-fx">+40 Citrus · +15 Morale</span>
+            <span class="offer-cost">25 Gold</span>
+          </button>
+          <button id="btn-buy-hull" class="offer-btn" type="button">
+            <span class="offer-title">Oak Hull Planking</span>
+            <span class="offer-fx">+35 Hull Integrity</span>
+            <span class="offer-cost">30 Gold</span>
+          </button>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-port-leave" class="brass-btn primary-btn" type="button">Depart Harbor</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Screen (Victory / Game Over) -->
+    <div id="end-overlay" class="overlay-screen hidden">
+      <div class="parchment-card end-card">
+        <div class="ornament-rule" id="end-tag">VOYAGE LOG</div>
+        <h2 class="end-title" id="end-title">Cape of Good Hope Rounded!</h2>
+        <p class="end-reason" id="end-reason"></p>
+        <div class="end-stats" id="end-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-restart" class="brass-btn primary-btn" type="button">Sail Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Golden Steppe Yam Relay</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5e6c8;
+      --parchment-dark: #e2caa0;
+      --ink: #2b1d12;
+      --ink-muted: #5a432d;
+      --bronze: #9c6b30;
+      --gold: #e5b34b;
+      --crimson: #a82c24;
+      --silver: #d4dce3;
+      --panel-bg: rgba(31, 21, 14, 0.88);
+      --panel-border: rgba(229, 179, 75, 0.58);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1c140e;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD Overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Stack (keeps hint banner & toast tucked at the top edge, clear of the steppe) */
+    #top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 900px) {
+      #top-bar {
+        padding-left: 44px; /* Keep clear of host Play menu on narrow/mobile screens */
+      }
+    }
+
+    .hud-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #d6bc8e;
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff3d6;
+      line-height: 1.2;
+    }
+
+    .stat-value.silver { color: #e2ecf5; }
+    .stat-value.gold { color: #ffd46b; }
+    .stat-value.mandate-ok { color: #9be89b; }
+    .stat-value.mandate-warn { color: #ffbe5c; }
+    .stat-value.mandate-crit { color: #ff6b61; }
+
+    .divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(229, 179, 75, 0.28);
+    }
+
+    .season-badge {
+      display: flex;
+      flex-direction: column;
+      min-width: 108px;
+    }
+
+    .season-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffe8b0;
+    }
+
+    .season-bar-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .season-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d89b3c, #ffe08a);
+      transition: width 0.2s linear;
+    }
+
+    .top-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--parchment);
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(65, 43, 24, 0.95);
+      border-color: #ffd46b;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: rgba(156, 107, 48, 0.92);
+      border-color: #ffe49b;
+      color: #fff9ea;
+    }
+
+    /* Tutorial / Hint Banner */
+    #hint-banner {
+      pointer-events: auto;
+      align-self: center;
+      max-width: 680px;
+      background: rgba(38, 25, 14, 0.92);
+      border: 1.5px solid #e5b34b;
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #ffefd0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    #hint-step-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: #9c6b30;
+      color: #fff7e0;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    #hint-close {
+      background: transparent;
+      border: none;
+      color: #d6bc8e;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
+    /* Alert Toast */
+    #alert-toast {
+      align-self: center;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(138, 32, 24, 0.92);
+      border: 1.5px solid #ffb38a;
+      color: #fff4e6;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #alert-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #alert-toast.info {
+      background: rgba(45, 76, 110, 0.94);
+      border-color: #9ed2ff;
+    }
+
+    #alert-toast.success {
+      background: rgba(44, 96, 52, 0.94);
+      border-color: #9be89b;
+    }
+
+    /* Bottom Command Deck */
+    #bottom-deck {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    /* Active Dispatches Strip */
+    #dispatch-panel {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      width: auto;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffe8b0;
+      background: rgba(28, 18, 10, 0.82);
+      border: 1px solid rgba(229, 179, 75, 0.35);
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    #dispatch-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: min(64vw, 660px);
+      padding-bottom: 2px;
+    }
+
+    .dispatch-card {
+      background: var(--panel-bg);
+      border: 1.5px solid rgba(229, 179, 75, 0.45);
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-width: 146px;
+      max-width: 162px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+
+    .dispatch-card.decree { border-left: 4px solid #e04a3f; }
+    .dispatch-card.intel { border-left: 4px solid #59a9ff; }
+    .dispatch-card.caravan { border-left: 4px solid #57c97a; }
+
+    .dispatch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff3d6;
+    }
+
+    .dispatch-timer {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: #ffd46b;
+    }
+
+    .dispatch-timer.urgent { color: #ff6b61; }
+
+    .dispatch-route {
+      font-size: 11px;
+      color: #d6bc8e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dispatch-btn {
+      margin-top: 2px;
+      padding: 4px 8px;
+      min-height: 28px;
+      border-radius: 6px;
+      border: 1px solid #d4dce3;
+      background: linear-gradient(180deg, #5c6873, #3a444d);
+      color: #f4f8fc;
+      font-family: 'Spectral', serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .dispatch-btn:hover { background: linear-gradient(180deg, #748494, #4c5863); }
+    .dispatch-btn.issued {
+      background: rgba(74, 114, 72, 0.55);
+      border-color: #9be89b;
+      color: #c8f5c8;
+      cursor: default;
+    }
+
+    /* Selected Node Inspector */
+    #inspector-card {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      min-width: 260px;
+      max-width: 380px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inspector-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffe5a3;
+      line-height: 1.15;
+    }
+
+    .inspector-sub {
+      font-size: 12px;
+      color: #d6bc8e;
+    }
+
+    .meter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .meter-label {
+      width: 58px;
+      color: #e6d0a8;
+    }
+
+    .meter-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .meter-fill.fodder { background: linear-gradient(90deg, #c98f2b, #f5cf67); }
+    .meter-fill.warmth { background: linear-gradient(90deg, #cc462b, #ff9947); }
+
+    .meter-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      width: 36px;
+      text-align: right;
+      color: #fff3d6;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-btn {
+      flex: 1;
+      min-width: 96px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1.5px solid #e5b34b;
+      background: linear-gradient(180deg, #8a5a24, #5c3914);
+      color: #fff6e0;
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .cmd-btn:hover:not(:disabled) { filter: brightness(1.14); }
+    .cmd-btn:active:not(:disabled) { transform: scale(0.96); }
+    .cmd-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cmd-btn.secondary {
+      border-color: #9cb4c9;
+      background: linear-gradient(180deg, #3e556b, #283847);
+    }
+
+    .cmd-btn.danger {
+      border-color: #f08a7e;
+      background: linear-gradient(180deg, #8f2d24, #5c1914);
+    }
+
+    /* Fullscreen Overlays (Title & End Screen) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(24, 16, 10, 0.24), rgba(14, 9, 5, 0.54));
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, rgba(44, 29, 17, 0.95), rgba(28, 18, 11, 0.96));
+      border: 2px solid #e5b34b;
+      border-radius: 16px;
+      padding: 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 224, 148, 0.18);
+    }
+
+    .crest-tag {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #ffd46b;
+      border: 1px solid rgba(229, 179, 75, 0.5);
+      border-radius: 999px;
+      padding: 3px 12px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 700;
+      color: #ffe8ad;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+      line-height: 1.1;
+    }
+
+    .modal-subtitle {
+      margin: 0 0 16px 0;
+      font-size: 15px;
+      color: #e6d1aa;
+      line-height: 1.45;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(255, 236, 194, 0.07);
+      border: 1px solid rgba(229, 179, 75, 0.28);
+      border-radius: 9px;
+      padding: 9px 10px;
+    }
+
+    .pillar-box strong {
+      display: block;
+      font-size: 13px;
+      color: #ffd97d;
+      margin-bottom: 3px;
+    }
+
+    .pillar-box span {
+      display: block;
+      font-size: 12px;
+      color: #dec9a4;
+      line-height: 1.3;
+    }
+
+    .primary-cta {
+      min-width: 210px;
+      min-height: 48px;
+      padding: 12px 26px;
+      border-radius: 10px;
+      border: 2px solid #ffe49b;
+      background: linear-gradient(180deg, #b87828, #7d4c14);
+      color: #fff9ec;
+      font-family: 'Spectral', serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover { filter: brightness(1.12); }
+    .primary-cta:active { transform: scale(0.97); }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px 0;
+    }
+
+    .end-stat {
+      background: rgba(255, 236, 194, 0.08);
+      border: 1px solid rgba(229, 179, 75, 0.3);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .end-stat .val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: #ffd46b;
+      display: block;
+    }
+
+    .end-stat .lbl {
+      font-size: 12px;
+      color: #d6bc8e;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Compact mobile landscape adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-layer { padding: 6px 8px; }
+      .hud-strip { padding: 4px 8px; gap: 7px; }
+      .stat-pill { min-width: 54px; }
+      .stat-value { font-size: 14px; }
+      .stat-label { font-size: 10px; }
+      .season-badge { min-width: 88px; }
+      .season-row { font-size: 13px; }
+      #hint-banner { font-size: 12px; padding: 5px 10px; }
+      .dispatch-card { min-width: 134px; padding: 5px 7px; }
+      #inspector-card { min-width: 230px; padding: 7px 10px; gap: 5px; }
+      .modal-overlay { padding: 8px 12px; }
+      .modal-card { padding: 10px 16px; max-width: 540px; }
+      .crest-tag { margin-bottom: 4px; font-size: 10px; padding: 2px 9px; }
+      .modal-title { font-size: 24px; margin-bottom: 4px; }
+      .modal-subtitle { margin-bottom: 8px; font-size: 12px; line-height: 1.3; }
+      .pillars-grid { margin-bottom: 10px; gap: 6px; }
+      .pillar-box { padding: 5px 7px; }
+      .pillar-box strong { font-size: 12px; margin-bottom: 2px; }
+      .pillar-box span { font-size: 11px; line-height: 1.25; }
+      .primary-cta { min-height: 40px; padding: 8px 20px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Diegetic Gameplay HUD -->
+  <div id="ui-layer" class="hud-hidden">
+    <div id="top-stack">
+      <div id="top-bar">
+        <div class="hud-strip">
+          <div class="stat-pill">
+            <span class="stat-label">Treasury</span>
+            <span id="stat-silver" class="stat-value silver">160 Ag</span>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-pill">
+            <span class="stat-label">Prosperity</span>
+            <span id="stat-prosperity" class="stat-value gold">0 / 800</span>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-pill">
+            <span class="stat-label">Mandate</span>
+            <span id="stat-mandate" class="stat-value mandate-ok">100%</span>
+          </div>
+          <div class="divider"></div>
+          <div class="season-badge">
+            <div class="season-row">
+              <span id="stat-season">Spring Y1</span>
+            </div>
+            <div class="season-bar-track">
+              <div id="season-bar" class="season-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-controls">
+          <button id="btn-speed" class="icon-btn" title="Toggle Game Speed">1x</button>
+          <button id="btn-pause" class="icon-btn" title="Pause / Resume">Pause</button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio">Sound</button>
+        </div>
+      </div>
+
+      <div id="hint-banner">
+        <span id="hint-step-tag">STEP 1/3</span>
+        <span id="hint-text">Click a dashed Yam site on the steppe (like Dzungaria Pass) to build a horse-exchange station.</span>
+        <button id="hint-close" title="Dismiss hints">×</button>
+      </div>
+
+      <div id="alert-toast"></div>
+    </div>
+
+    <div id="bottom-deck">
+      <div id="dispatch-panel">
+        <div class="panel-title">Active Dispatches &amp; Caravans</div>
+        <div id="dispatch-list"></div>
+      </div>
+
+      <div id="inspector-card" class="hud-hidden">
+        <div class="inspector-header">
+          <div>
+            <div id="insp-title" class="inspector-title">Yam Station</div>
+            <div id="insp-sub" class="inspector-sub">Steppe Relay</div>
+          </div>
+          <button id="insp-close" class="icon-btn" style="min-width:30px;min-height:30px;padding:2px 7px;">×</button>
+        </div>
+        <div id="insp-meters"></div>
+        <div id="insp-actions" class="action-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay over live animated steppe -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="modal-card">
+      <div class="crest-tag">Pax Mongolica • Imperial Yam</div>
+      <h1 class="modal-title">Golden Steppe Yam Relay</h1>
+      <p class="modal-subtitle">
+        Serve as the Great Khan's Communications Minister. Link Karakorum to Samarkand, Persia, and Eastern Europe with fresh-horse stations, winter hearths, and Silver Paiza passes.
+      </p>
+      <div class="pillars-grid">
+        <div class="pillar-box">
+          <strong>1. Relay Stations</strong>
+          <span>Space yurts within single-day horse stamina so couriers swap to fresh mounts at full gallop.</span>
+        </div>
+        <div class="pillar-box">
+          <strong>2. Fodder &amp; Blizzards</strong>
+          <span>Stock hay depots, stoke hearths in Winter blizzards, and dispatch Repair Crews from hubs.</span>
+        </div>
+        <div class="pillar-box">
+          <strong>3. Silver Paiza</strong>
+          <span>Stamp metallic safe-conduct passes to speed urgent decrees and deter steppe bandits.</span>
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta">Start Yam Relay</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Summary Overlay -->
+  <div id="end-overlay" class="modal-overlay hud-hidden">
+    <div class="modal-card">
+      <div id="end-crest" class="crest-tag">Imperial Chronicle</div>
+      <h2 id="end-title" class="modal-title">Pax Mongolica Achieved</h2>
+      <p id="end-desc" class="modal-subtitle">Your Yam relay binds Eurasia from the Orkhon to the Volga.</p>
+      <div class="end-stats">
+        <div class="end-stat">
+          <span id="end-prosperity" class="val">0</span>
+          <span class="lbl">Prosperity</span>
+        </div>
+        <div class="end-stat">
+          <span id="end-delivered" class="val">0</span>
+          <span class="lbl">Delivered</span>
+        </div>
+        <div class="end-stat">
+          <span id="end-stations" class="val">0</span>
+          <span class="lbl">Yam Stations</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-endless" class="primary-cta hud-hidden">Continue Endless</button>
+        <button id="btn-restart" class="primary-cta">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

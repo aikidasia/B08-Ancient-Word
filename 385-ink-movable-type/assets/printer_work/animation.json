@@ -1,0 +1,82 @@
+{
+  "anims": [
+    {
+      "key": "printer_work",
+      "type": "frame",
+      "frameRate": 23,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "printer_work__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "printer_work__f013",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    256,
+    256
+  ],
+  "contentBox": [
+    56,
+    36,
+    200,
+    252
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}
