@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Fallow &amp; Fealty — Medieval Manor Seasons</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'MedievalSharp';
+      src: url('assets/fonts/MedievalSharp.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5ead2;
+      --parchment-deep: #e6d4ad;
+      --parchment-edge: #8a6434;
+      --ink: #2b1d12;
+      --ink-muted: #5a422b;
+      --crimson: #8f2424;
+      --crimson-hover: #a82e2e;
+      --forest: #2e5d34;
+      --forest-hover: #3b7442;
+      --gold: #c68d2c;
+      --gold-light: #f0cf7b;
+      --frost: #3b698a;
+      --shadow: 0 6px 20px rgba(24, 14, 6, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #231a12;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Parchment Panel Base */
+    .parchment-panel {
+      background: linear-gradient(180deg, #faf2df 0%, var(--parchment) 55%, var(--parchment-deep) 100%);
+      border: 2px solid var(--parchment-edge);
+      border-radius: 10px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      color: var(--ink);
+    }
+
+    .font-display {
+      font-family: 'MedievalSharp', Georgia, serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.15;
+      padding: 9px 15px;
+      min-height: 44px;
+      min-width: 44px;
+      border-radius: 7px;
+      border: 2px solid #5c3b19;
+      background: linear-gradient(180deg, #f3dca8 0%, #d8b26a 100%);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(24, 14, 6, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: normal;
+      text-align: center;
+    }
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #a63232 0%, var(--crimson) 100%);
+      border-color: #541212;
+      color: #fdf6e6;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+    .btn-forest {
+      background: linear-gradient(180deg, #3e7a46 0%, var(--forest) 100%);
+      border-color: #1c3d21;
+      color: #fdf6e6;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .btn-frost {
+      background: linear-gradient(180deg, #4b81a6 0%, var(--frost) 100%);
+      border-color: #203f54;
+      color: #fdf6e6;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      min-height: 36px;
+      font-size: 13.5px;
+    }
+    .btn-active {
+      outline: 3px solid var(--crimson);
+      background: linear-gradient(180deg, #fce7b4 0%, #e4be6c 100%);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 7px 14px;
+      flex-wrap: wrap;
+    }
+
+    .season-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(138, 100, 52, 0.45);
+    }
+
+    .season-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid #3a2716;
+      flex-shrink: 0;
+    }
+
+    .season-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .stat-good { color: #245c2a; }
+    .stat-warn { color: #9c5b0c; }
+    .stat-bad  { color: #9c1f1f; }
+
+    /* Toast Banner */
+    #toast-wrap {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      pointer-events: none;
+      max-width: min(560px, 92vw);
+    }
+
+    .toast-banner {
+      background: rgba(43, 29, 18, 0.92);
+      color: #f8edd6;
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bottom HUD Row */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    /* Quick Soil Summary Strip (bottom-left) */
+    #soil-strip {
+      display: flex;
+      gap: 8px;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+      max-width: 520px;
+    }
+
+    .soil-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: rgba(255, 250, 238, 0.72);
+      border: 1.5px solid rgba(138, 100, 52, 0.55);
+      cursor: pointer;
+      min-width: 112px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .soil-chip:hover {
+      border-color: var(--crimson);
+      background: #fff9ec;
+    }
+    .soil-chip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .soil-chip-crop {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: rgba(65, 45, 24, 0.22);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.25s ease;
+    }
+
+    /* Action Footer (bottom-right) */
+    #action-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .hint-pill {
+      background: rgba(43, 29, 18, 0.78);
+      color: #f4e6c8;
+      border: 1px solid rgba(214, 173, 100, 0.55);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      line-height: 1.25;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Contextual Inspector Card (Side-anchored right/center) */
+    #inspector-card {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      width: min(360px, 92vw);
+      max-height: calc(100dvh - 150px);
+      overflow-y: auto;
+      padding: 15px 16px;
+      z-index: 30;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1.5px solid rgba(138, 100, 52, 0.4);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 22px;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .card-close {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 4px 10px;
+      font-size: 16px;
+    }
+
+    .card-section {
+      margin-bottom: 11px;
+    }
+    .card-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+
+    .choice-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .choice-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      padding: 8px 10px;
+      gap: 2px;
+      width: 100%;
+    }
+    .choice-btn-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .choice-btn-desc {
+      font-size: 12px;
+      font-weight: 400;
+      opacity: 0.88;
+      line-height: 1.25;
+    }
+
+    .warn-box {
+      background: rgba(156, 31, 31, 0.12);
+      border: 1.5px solid rgba(156, 31, 31, 0.45);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #6b1515;
+      line-height: 1.3;
+    }
+
+    .info-box {
+      background: rgba(46, 93, 52, 0.1);
+      border: 1.5px solid rgba(46, 93, 52, 0.35);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #1f4724;
+      line-height: 1.3;
+    }
+
+    /* Full-Screen Modal Backdrop (Title, Ledger, Winter Crisis, End Screen) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 6, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    #title-screen {
+      background: radial-gradient(circle at center, rgba(22, 14, 7, 0.32) 0%, rgba(18, 11, 5, 0.68) 100%);
+    }
+
+    .title-card {
+      width: min(520px, 94vw);
+      padding: 26px 28px 24px;
+      text-align: center;
+    }
+
+    .title-crest {
+      display: inline-block;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      border-bottom: 1.5px solid var(--gold);
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+    }
+
+    .title-h1 {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .title-sub {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 0 16px;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(255, 250, 238, 0.65);
+      border: 1px solid rgba(138, 100, 52, 0.45);
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+    .pillar strong {
+      display: block;
+      font-size: 13px;
+      color: var(--crimson);
+      margin-bottom: 2px;
+    }
+
+    .title-start-btn {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 21px;
+      padding: 12px 28px;
+      min-height: 52px;
+    }
+
+    /* Ledger Modal */
+    .ledger-card {
+      width: min(640px, 94vw);
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px;
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ledger-body {
+      overflow-y: auto;
+      padding-right: 4px;
+      font-size: 14.5px;
+      line-height: 1.5;
+    }
+
+    .ledger-body h3 {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 19px;
+      margin: 10px 0 4px;
+      color: var(--crimson);
+    }
+    .ledger-body h3:first-child {
+      margin-top: 0;
+    }
+    .ledger-body p {
+      margin: 0 0 8px;
+    }
+
+    .chronicle-item {
+      border-left: 3px solid var(--gold);
+      padding: 4px 10px;
+      margin-bottom: 8px;
+      background: rgba(255, 250, 238, 0.55);
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+    }
+    .chronicle-item strong {
+      color: var(--crimson);
+    }
+
+    /* End Screen / Summary */
+    .end-card {
+      width: min(500px, 94vw);
+      padding: 24px 26px;
+      text-align: center;
+    }
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    .end-stat-box {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(138, 100, 52, 0.45);
+      border-radius: 7px;
+      padding: 8px;
+    }
+    .end-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Responsive tweaks for editor pane (~820px) and mobile landscape (844x390) */
+    @media (max-width: 900px) {
+      .hud-bar {
+        gap: 8px;
+        padding: 5px 10px;
+      }
+      .season-title {
+        font-size: 16px;
+      }
+      .stat-pill {
+        min-width: 56px;
+      }
+      .stat-value {
+        font-size: 14.5px;
+      }
+      #soil-strip {
+        gap: 5px;
+        padding: 6px 8px;
+      }
+      .soil-chip {
+        min-width: 94px;
+        padding: 4px 7px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .hint-pill {
+        display: none;
+      }
+      #toast-wrap {
+        top: 60px;
+        left: 12px;
+        transform: none;
+        max-width: min(380px, 48vw);
+      }
+      .toast-banner {
+        font-size: 13px;
+        padding: 6px 10px;
+        text-align: left;
+      }
+      #inspector-card {
+        top: 58px;
+        bottom: 58px;
+        right: 10px;
+        transform: none;
+        width: min(340px, 48vw);
+        max-height: none;
+        padding: 10px 12px;
+      }
+      .card-title {
+        font-size: 18px;
+      }
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-pillars {
+        display: none;
+      }
+      .title-sub {
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="parchment-panel hud-bar interactive" id="hud-stats">
+          <div class="season-badge">
+            <span class="season-dot" id="season-dot"></span>
+            <div>
+              <div class="season-title" id="hud-season">Spring, Year 1</div>
+              <div class="stat-label" id="hud-goal">Year 1 of 5</div>
+            </div>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Grain</span>
+            <span class="stat-value" id="hud-grain">65 bu</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Serfs</span>
+            <span class="stat-value" id="hud-serfs">12</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Loyalty</span>
+            <span class="stat-value" id="hud-loyalty">75%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Watermill</span>
+            <span class="stat-value" id="hud-mill">90%</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Lord Quota</span>
+            <span class="stat-value" id="hud-quota">50 bu</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="btn btn-sm interactive" id="btn-ledger" title="Open Manor Ledger (L)">Ledger</button>
+        <button class="btn btn-sm interactive" id="btn-mute" title="Toggle Sound (M)">Sound: On</button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div id="hud-bottom" class="hidden">
+      <div class="parchment-panel interactive" id="soil-strip"></div>
+
+      <div id="action-footer" class="interactive">
+        <div class="hint-pill" id="control-hint">WASD / Arrows or Click to walk • Click fields &amp; buildings to manage</div>
+        <button class="btn btn-primary" id="btn-advance">Advance to Summer →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-wrap">
+    <div class="toast-banner" id="toast-banner"></div>
+  </div>
+
+  <!-- Contextual Inspector Card -->
+  <div class="parchment-panel interactive hidden" id="inspector-card"></div>
+
+  <!-- Title Screen Overlay -->
+  <div class="modal-backdrop" id="title-screen">
+    <div class="parchment-panel title-card">
+      <div class="title-crest">Medieval Manor Chronicle</div>
+      <h1 class="title-h1">Fallow &amp; Fealty</h1>
+      <p class="title-sub">
+        Walk the stone lanes as Estate Bailiff. Rotate crops across three strip-farmed fields to guard soil nitrogen, keep the watermill turning, and balance feudal dues against serf loyalty across five turning years.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar">
+          <strong>Three-Field Rotation</strong>
+          Rest one field fallow each year or watch exhausted soil wilt.
+        </div>
+        <div class="pillar">
+          <strong>Feudal Balance</strong>
+          Over-taxing mill fees or labor drives serfs to charter towns.
+        </div>
+        <div class="pillar">
+          <strong>Seasons &amp; Survival</strong>
+          Meet the Lord's autumn quota, host feasts, and endure winter blizzards.
+        </div>
+      </div>
+      <button class="btn btn-primary title-start-btn" id="btn-start" disabled>Begin Stewardship</button>
+    </div>
+  </div>
+
+  <!-- Manor Ledger Modal -->
+  <div class="modal-backdrop hidden" id="ledger-modal">
+    <div class="parchment-panel ledger-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">The Manor Ledger</h2>
+          <div class="card-sub">Bailiff's Guide to Manorial Economy &amp; Three-Field Farming</div>
+        </div>
+        <button class="btn btn-sm card-close" id="btn-ledger-close">×</button>
+      </div>
+      <div class="tab-row">
+        <button class="btn btn-sm btn-active" data-ledger-tab="fields">Three-Field System</button>
+        <button class="btn btn-sm" data-ledger-tab="feudal">Feudal Obligations</button>
+        <button class="btn btn-sm" data-ledger-tab="chronicle">Estate Chronicle</button>
+      </div>
+      <div class="ledger-body" id="ledger-body"></div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Modal -->
+  <div class="modal-backdrop hidden" id="end-modal">
+    <div class="parchment-panel end-card" id="end-card"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

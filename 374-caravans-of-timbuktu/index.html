@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Caravans of Timbuktu</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --sand-dark: #2a180d;
+      --clay-panel: rgba(45, 24, 13, 0.90);
+      --clay-panel-solid: #331c10;
+      --terracotta: #a94c24;
+      --ochre: #d89b3c;
+      --gold-bright: #f8d46b;
+      --gold-glow: rgba(248, 212, 107, 0.45);
+      --indigo: #233a6e;
+      --indigo-light: #3b5fa8;
+      --parchment: #f6e7c8;
+      --parchment-muted: #d6be93;
+      --emerald: #4cc27b;
+      --amber: #f39c38;
+      --crimson: #e04d3a;
+      --border-gold: rgba(232, 181, 88, 0.55);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #23140b;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--parchment);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Resource Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .resource-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--clay-panel);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 150, 0.2);
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      background: rgba(20, 10, 5, 0.45);
+      border: 1px solid rgba(232, 181, 88, 0.28);
+      border-radius: 8px;
+      min-height: 36px;
+    }
+
+    .stat-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .stat-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--parchment-muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    .stat-value.salt-color { color: #f2f5fa; }
+    .stat-value.gold-color { color: #ffd95e; }
+    .stat-value.danger { color: var(--crimson); }
+
+    /* Meter pills (Prestige & Luminous Cairo Coin Value) */
+    .meter-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 10px;
+      background: rgba(20, 10, 5, 0.52);
+      border: 1px solid rgba(232, 181, 88, 0.35);
+      border-radius: 8px;
+      min-width: 138px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .meter-track {
+      height: 8px;
+      width: 100%;
+      background: rgba(10, 5, 2, 0.8);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 224, 150, 0.2);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .meter-fill.prestige-fill {
+      background: linear-gradient(90deg, #3b63b8, #78a8ff, #f8d46b);
+      box-shadow: 0 0 8px rgba(120, 168, 255, 0.6);
+    }
+
+    .meter-fill.coin-healthy {
+      background: linear-gradient(90deg, #3fb872, #a8eb6e, #ffe169);
+      box-shadow: 0 0 10px rgba(168, 235, 110, 0.75);
+    }
+
+    .meter-fill.coin-heated {
+      background: linear-gradient(90deg, #e88a2a, #ffba49);
+      box-shadow: 0 0 10px rgba(255, 186, 73, 0.8);
+    }
+
+    .meter-fill.coin-inflated {
+      background: linear-gradient(90deg, #c93224, #ff6247);
+      box-shadow: 0 0 12px rgba(255, 98, 71, 0.9);
+    }
+
+    .meter-pill.inflated-pulse {
+      border-color: rgba(255, 98, 71, 0.85);
+      box-shadow: 0 0 14px rgba(224, 77, 58, 0.45);
+    }
+
+    /* Top Right Utility Controls */
+    .util-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--clay-panel);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 5px 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .year-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--parchment);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      background: rgba(169, 76, 36, 0.35);
+      border: 1px solid var(--border-gold);
+      color: var(--parchment);
+      border-radius: 8px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 9px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: rgba(216, 155, 60, 0.38); }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.active {
+      background: linear-gradient(180deg, #d89b3c, #9b5c1c);
+      color: #1f1006;
+      border-color: var(--gold-bright);
+    }
+
+    #hud-root.hud-hidden {
+      display: none;
+    }
+
+    .top-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    /* Event Banner */
+    .event-banner-wrap {
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      width: 100%;
+    }
+
+    .event-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(56, 26, 12, 0.94), rgba(92, 42, 18, 0.94), rgba(56, 26, 12, 0.94));
+      border: 1.5px solid var(--gold-bright);
+      border-radius: 999px;
+      padding: 6px 18px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(248, 212, 107, 0.25);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--parchment);
+      max-width: 680px;
+      text-align: center;
+    }
+
+    .event-banner.visible { display: inline-flex; }
+    .event-banner.warning {
+      border-color: #ff7e52;
+      background: linear-gradient(90deg, rgba(78, 22, 14, 0.95), rgba(128, 36, 22, 0.95), rgba(78, 22, 14, 0.95));
+    }
+    .event-banner.royal {
+      border-color: #ffe27a;
+      background: linear-gradient(90deg, rgba(35, 58, 110, 0.95), rgba(114, 72, 18, 0.95), rgba(35, 58, 110, 0.95));
+      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 226, 122, 0.45);
+    }
+
+    /* Bottom Action Dock */
+    .bottom-dock {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dock-panel {
+      background: var(--clay-panel);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 8px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 224, 150, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dock-section-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--parchment-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .dock-col {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      position: relative;
+      background: linear-gradient(180deg, #4b2b17, #2f190c);
+      border: 1.5px solid var(--border-gold);
+      color: var(--parchment);
+      border-radius: 10px;
+      padding: 6px 11px;
+      min-height: 44px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      line-height: 1.15;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 12px rgba(248, 212, 107, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.indigo-btn {
+      background: linear-gradient(180deg, #2d4b8e, #1d3160);
+      border-color: rgba(140, 184, 255, 0.65);
+    }
+
+    .action-btn.gold-btn {
+      background: linear-gradient(180deg, #8a561a, #5c350d);
+      border-color: var(--gold-bright);
+    }
+
+    .action-btn.warn-btn {
+      border-color: #ff7e52;
+      box-shadow: 0 0 10px rgba(255, 126, 82, 0.35);
+    }
+
+    .btn-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+
+    .btn-sub {
+      font-size: 11px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .tax-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tax-btn {
+      background: rgba(24, 13, 6, 0.7);
+      border: 1px solid rgba(232, 181, 88, 0.35);
+      color: var(--parchment-muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      min-height: 44px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+
+    .tax-btn.active {
+      background: linear-gradient(180deg, #c9862c, #8a5114);
+      color: #1c0f05;
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(248, 212, 107, 0.35);
+    }
+
+    .tax-btn small {
+      font-size: 10px;
+      opacity: 0.88;
+    }
+
+    /* Sankore Manuscript Slide-Out Drawer */
+    #sankore-drawer {
+      position: fixed;
+      right: calc(14px + var(--safe-right));
+      bottom: calc(88px + var(--safe-bottom));
+      width: min(370px, calc(100vw - 28px));
+      max-height: min(440px, calc(100dvh - 170px));
+      background: rgba(38, 20, 11, 0.96);
+      border: 2px solid var(--gold-bright);
+      border-radius: 16px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+
+    #sankore-drawer.open {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: linear-gradient(90deg, #253d73, #4a2a14);
+      border-bottom: 1px solid var(--border-gold);
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      margin: 0;
+    }
+
+    .drawer-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .manuscript-card {
+      background: rgba(22, 11, 6, 0.72);
+      border: 1px solid rgba(232, 181, 88, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .manuscript-card.owned {
+      border-color: var(--emerald);
+      background: rgba(32, 56, 38, 0.45);
+    }
+
+    .ms-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ms-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .ms-desc {
+      font-size: 12px;
+      color: var(--parchment-muted);
+      line-height: 1.25;
+    }
+
+    .ms-btn {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #c9862c, #8a5114);
+      border: 1px solid var(--gold-bright);
+      color: #1b0e04;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 11px;
+      min-height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .ms-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ms-owned-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    /* Fullscreen Overlays (Title, Help, Victory/Gameover) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(35, 18, 8, 0.55), rgba(18, 9, 4, 0.82));
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .royal-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(58, 31, 15, 0.96), rgba(34, 18, 9, 0.97));
+      border: 2px solid var(--gold-bright);
+      border-radius: 18px;
+      padding: 22px 26px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 232, 165, 0.35);
+      text-align: center;
+    }
+
+    .royal-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ochre);
+      margin-bottom: 4px;
+    }
+
+    .royal-title {
+      font-size: clamp(28px, 4.8vw, 44px);
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+      line-height: 1.08;
+    }
+
+    .royal-subtitle {
+      font-size: 15px;
+      color: var(--parchment);
+      margin: 0 0 16px;
+      line-height: 1.4;
+    }
+
+    .primer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin: 0 0 18px;
+      text-align: left;
+    }
+
+    .primer-item {
+      background: rgba(18, 9, 4, 0.58);
+      border: 1px solid rgba(232, 181, 88, 0.35);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .primer-item h4 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      color: var(--gold-bright);
+    }
+
+    .primer-item p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--parchment-muted);
+      line-height: 1.32;
+    }
+
+    .cta-btn {
+      background: linear-gradient(180deg, #f0bd52, #b8701b);
+      border: 2px solid #ffe89e;
+      color: #1f1005;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 12px 34px;
+      min-height: 48px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 18px rgba(248, 212, 107, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .cta-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .cta-btn:active { transform: scale(0.97); }
+
+    .end-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .end-stat-box {
+      background: rgba(18, 9, 4, 0.6);
+      border: 1px solid rgba(232, 181, 88, 0.3);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .end-stat-box .es-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold-bright);
+    }
+
+    .end-stat-box .es-lbl {
+      font-size: 11px;
+      color: var(--parchment-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Compact Phone Landscape Adjustments */
+    @media (max-height: 460px), (max-width: 900px) {
+      #hud-root {
+        padding: 5px 8px;
+      }
+      .top-bar {
+        gap: 4px;
+        flex-wrap: nowrap;
+      }
+      .resource-strip {
+        padding: 3px 5px;
+        gap: 3px;
+        flex-wrap: nowrap;
+      }
+      .util-strip {
+        padding: 3px 5px;
+        gap: 3px;
+      }
+      .year-badge {
+        font-size: 11px;
+        padding: 0 3px;
+      }
+      .icon-btn {
+        min-width: 28px;
+        min-height: 28px;
+        padding: 0 5px;
+        font-size: 11px;
+      }
+      .stat-pill {
+        padding: 2px 5px;
+        min-height: 28px;
+        gap: 4px;
+      }
+      .stat-icon { font-size: 13px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 12px; }
+      .meter-pill {
+        min-width: 96px;
+        padding: 2px 6px;
+      }
+      .meter-header { font-size: 10px; gap: 4px; }
+      .event-banner {
+        font-size: 12px;
+        padding: 4px 12px;
+      }
+      .dock-panel {
+        padding: 4px 6px;
+        gap: 5px;
+      }
+      .action-btn {
+        padding: 4px 7px;
+        min-height: 38px;
+      }
+      .btn-title { font-size: 11px; }
+      .btn-sub { font-size: 10px; }
+      .tax-btn {
+        padding: 4px 6px;
+        min-height: 38px;
+        font-size: 11px;
+      }
+      .royal-card {
+        padding: 14px 18px;
+      }
+      .primer-grid {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .primer-item {
+        padding: 7px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live HUD Overlay -->
+  <div id="hud-root" class="hud-hidden">
+    <div class="top-stack">
+      <!-- Top Row: Resources & Utilities -->
+      <div class="top-bar">
+        <div class="resource-strip hud-interactive" id="resource-strip">
+          <div class="stat-pill" title="Royal Treasury Gold">
+            <span class="stat-icon">🪙</span>
+            <div class="stat-text">
+              <span class="stat-label">Treasury</span>
+              <span class="stat-value" id="hud-treasury">180g</span>
+            </div>
+          </div>
+          <div class="stat-pill" title="Taghaza Salt Slabs in Timbuktu">
+            <span class="stat-icon">🧂</span>
+            <div class="stat-text">
+              <span class="stat-label">Salt</span>
+              <span class="stat-value salt-color" id="hud-salt">24</span>
+            </div>
+          </div>
+          <div class="stat-pill" title="Gold Reserves in Timbuktu">
+            <span class="stat-icon">✨</span>
+            <div class="stat-text">
+              <span class="stat-label">Gold</span>
+              <span class="stat-value gold-color" id="hud-gold">12</span>
+            </div>
+          </div>
+          <div class="meter-pill" title="Sankore University &amp; City Reputation — Reach 100% to Win">
+            <div class="meter-header">
+              <span>Sankore Prestige</span>
+              <span id="hud-prestige-val">20%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill prestige-fill" id="hud-prestige-bar" style="width: 20%"></div>
+            </div>
+          </div>
+          <div class="meter-pill" id="cairo-meter-pill" title="Cairo &amp; Mediterranean Gold Coin Value — Dumping excessive gold causes inflation!">
+            <div class="meter-header">
+              <span id="hud-cairo-label">Cairo Coin Value</span>
+              <span id="hud-cairo-val">100%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill coin-healthy" id="hud-cairo-bar" style="width: 83%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="util-strip hud-interactive">
+          <span class="year-badge" id="hud-year">1321 CE</span>
+          <button class="icon-btn" id="btn-speed" title="Toggle Game Speed (1x / 2x)">1×</button>
+          <button class="icon-btn" id="btn-pause" title="Pause / Resume">II</button>
+          <button class="icon-btn" id="btn-mute" title="Mute / Unmute Audio">♪ On</button>
+          <button class="icon-btn" id="btn-help" title="How to Play">?</button>
+          <button class="icon-btn" id="btn-restart" title="Restart Reign">↺</button>
+        </div>
+      </div>
+
+      <!-- Center Event Banner -->
+      <div class="event-banner-wrap">
+        <div class="event-banner" id="event-banner">
+          <span id="event-banner-icon">🐪</span>
+          <span id="event-banner-text">Caravans depart at dawn.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Dock -->
+    <div class="bottom-dock">
+      <!-- Caravan Dispatch Controls -->
+      <div class="dock-panel hud-interactive">
+        <div class="dock-col">
+          <div class="dock-section-title">Dispatch Caravans (or Click Map Nodes)</div>
+          <div class="btn-row">
+            <button class="action-btn" id="btn-dispatch-salt">
+              <span class="btn-title">🧂 Salt Run</span>
+              <span class="btn-sub" id="sub-dispatch-salt">-15g → +20 Salt</span>
+            </button>
+            <button class="action-btn" id="btn-dispatch-barter">
+              <span class="btn-title">⚖️ Silent Barter</span>
+              <span class="btn-sub" id="sub-dispatch-barter">14 Salt → +18 Gold</span>
+            </button>
+            <button class="action-btn gold-btn" id="btn-dispatch-cairo">
+              <span class="btn-title">🪙 Cairo Export</span>
+              <span class="btn-sub" id="sub-dispatch-cairo">14 Gold → ~196g</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transit Tax Policy & Sankore University -->
+      <div class="dock-panel hud-interactive">
+        <div class="dock-col">
+          <div class="dock-section-title">Transit Tax</div>
+          <div class="tax-group">
+            <button class="tax-btn" data-tax="low" id="tax-low">Low<small>5% · High Flow</small></button>
+            <button class="tax-btn active" data-tax="fair" id="tax-fair">Fair<small>12% · Balanced</small></button>
+            <button class="tax-btn" data-tax="high" id="tax-high">High<small>24% · -Rep</small></button>
+          </div>
+        </div>
+
+        <button class="action-btn indigo-btn" id="btn-sankore">
+          <span class="btn-title">📜 Sankore Library</span>
+          <span class="btn-sub" id="sub-sankore">0/5 Texts · Patronize</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sankore University Manuscript Drawer -->
+  <div id="sankore-drawer">
+    <div class="drawer-header">
+      <h3 class="drawer-title">📜 Sankore University &amp; Manuscripts</h3>
+      <button class="icon-btn" id="btn-close-sankore" style="min-width:30px;min-height:30px;">✕</button>
+    </div>
+    <div class="drawer-body" id="sankore-list"></div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div class="modal-backdrop" id="title-modal">
+    <div class="royal-card">
+      <div class="royal-eyebrow">Mali Empire · 14th Century Sahara</div>
+      <h1 class="royal-title">Caravans of Timbuktu</h1>
+      <p class="royal-subtitle">
+        Serve as Royal Treasury Minister of Timbuktu. Guide indigo Touareg caravans between Taghaza's salt mines, the southern goldfields, and Cairo's markets to fund Sankore University.
+      </p>
+      <div class="primer-grid">
+        <div class="primer-item">
+          <h4>🧂 Salt &amp; Silent Barter</h4>
+          <p>Haul salt slabs from Taghaza, then barter them for gold dust in the southern goldfields.</p>
+        </div>
+        <div class="primer-item">
+          <h4>🪙 Guard Cairo's Coin</h4>
+          <p>Export gold to Cairo for treasury wealth, but dumping too much at once triggers currency inflation!</p>
+        </div>
+        <div class="primer-item">
+          <h4>📜 Fund Sankore</h4>
+          <p>Commission rare scholarly manuscripts and weather Mansa Musa's pilgrimage to reach 100% Prestige.</p>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-start-game">Begin Reign</button>
+    </div>
+  </div>
+
+  <!-- How-to-Play Modal -->
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="royal-card">
+      <div class="royal-eyebrow">Royal Counselor's Ledger</div>
+      <h2 class="royal-title" style="font-size:28px;">Managing Trans-Saharan Trade</h2>
+      <div class="primer-grid">
+        <div class="primer-item">
+          <h4>1. Dispatch Caravans</h4>
+          <p>Click bottom buttons or map cities directly: Taghaza yields Salt, Goldfields barter Salt for Gold, Cairo turns Gold into Treasury dinars.</p>
+        </div>
+        <div class="primer-item">
+          <h4>2. Watch Inflation</h4>
+          <p>Cairo's Luminous Coin-Value Meter drops whenever gold arrives. Hold gold in reserve if the meter turns orange/red until prices recover.</p>
+        </div>
+        <div class="primer-item">
+          <h4>3. Fair Taxes &amp; Events</h4>
+          <p>Fair transit taxes keep merchant traffic thriving. Watch for Sandstorms, Harmattan Haze, Rival Merchants, and Mansa Musa's 1324 Pilgrimage.</p>
+        </div>
+        <div class="primer-item">
+          <h4>4. Victory &amp; Defeat</h4>
+          <p>Reach <strong>100% Sankore Prestige</strong> by commissioning manuscripts to win. Avoid Treasury bankruptcy (0g) or Prestige falling to 0%.</p>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-close-help" style="font-size:15px;padding:10px 28px;">Return to Map</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div class="modal-backdrop hidden" id="end-modal">
+    <div class="royal-card">
+      <div class="royal-eyebrow" id="end-eyebrow">Golden Age Achieved</div>
+      <h2 class="royal-title" id="end-title" style="font-size:34px;">Jewel of the Sahara</h2>
+      <p class="royal-subtitle" id="end-summary">
+        Under your stewardship, Sankore University shines across the Mediterranean and West Africa.
+      </p>
+      <div class="end-stats">
+        <div class="end-stat-box">
+          <div class="es-val" id="end-stat-treasury">0g</div>
+          <div class="es-lbl">Final Treasury</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="es-val" id="end-stat-texts">0/5</div>
+          <div class="es-lbl">Scholarly Texts</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="es-val" id="end-stat-caravans">0</div>
+          <div class="es-lbl">Caravans Completed</div>
+        </div>
+        <div class="end-stat-box">
+          <div class="es-val" id="end-stat-year">1321 CE</div>
+          <div class="es-lbl">Year Reached</div>
+        </div>
+      </div>
+      <button class="cta-btn" id="btn-play-again">Reign Again</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

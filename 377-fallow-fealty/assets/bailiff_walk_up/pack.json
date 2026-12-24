@@ -1,0 +1,71 @@
+{
+  "bailiff_walk_up": {
+    "files": [
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f000",
+        "url": "assets/bailiff_walk_up/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f001",
+        "url": "assets/bailiff_walk_up/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f002",
+        "url": "assets/bailiff_walk_up/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f003",
+        "url": "assets/bailiff_walk_up/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f004",
+        "url": "assets/bailiff_walk_up/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f005",
+        "url": "assets/bailiff_walk_up/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f006",
+        "url": "assets/bailiff_walk_up/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f007",
+        "url": "assets/bailiff_walk_up/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f008",
+        "url": "assets/bailiff_walk_up/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f009",
+        "url": "assets/bailiff_walk_up/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f010",
+        "url": "assets/bailiff_walk_up/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_walk_up__f011",
+        "url": "assets/bailiff_walk_up/frame_011.png"
+      },
+      {
+        "type": "animation",
+        "key": "bailiff_walk_up__anims",
+        "url": "assets/bailiff_walk_up/animation.json"
+      }
+    ]
+  }
+}

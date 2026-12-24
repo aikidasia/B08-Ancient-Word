@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Sluiceways of Angkor</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #151b14;
+      --plate-bg: rgba(24, 30, 22, 0.88);
+      --plate-border: rgba(212, 175, 95, 0.48);
+      --plate-strong: rgba(212, 175, 95, 0.85);
+      --gold: #f0c96e;
+      --gold-dim: #c7a252;
+      --emerald: #5ee08e;
+      --water: #4cd4d9;
+      --crimson: #ef6351;
+      --sand: #f4ebd0;
+      --muted: #b8c2b0;
+      --font-main: 'Spectral', Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--sand);
+      font-family: var(--font-main);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* HUD Overlay Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: var(--plate-bg);
+      border: 1px solid var(--plate-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 238, 190, 0.14);
+      backdrop-filter: blur(6px);
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      flex-wrap: nowrap;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 54px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--sand);
+      line-height: 1.2;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+      white-space: nowrap;
+    }
+
+    .stat-value.water { color: var(--water); }
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.emerald { color: var(--emerald); }
+    .stat-value.danger { color: var(--crimson); }
+
+    /* Season & Year Progress */
+    .season-panel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      min-width: 210px;
+    }
+
+    .season-meta {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 3px;
+    }
+
+    .season-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .season-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(212, 175, 95, 0.35);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .season-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3ba9c9, #5ee08e, #f0c96e);
+      transition: width 0.15s linear;
+    }
+
+    .season-markers {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .season-markers span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    /* Top Right Controls */
+    .sim-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(44, 54, 40, 0.9);
+      border: 1px solid rgba(212, 175, 95, 0.42);
+      color: var(--sand);
+      font-family: var(--font-main);
+      font-weight: 700;
+      font-size: 13px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(74, 88, 62, 0.95);
+      border-color: var(--gold);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: rgba(212, 175, 95, 0.28);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Event / Alert Banner */
+    .event-banner-wrap {
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      margin-top: 4px;
+    }
+
+    .event-banner {
+      background: rgba(34, 24, 16, 0.92);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      max-width: 620px;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .event-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .event-banner.alert {
+      border-color: var(--crimson);
+      color: #ffd0c7;
+      background: rgba(68, 22, 18, 0.94);
+    }
+
+    .event-banner.celebrate {
+      border-color: var(--emerald);
+      color: #d7ffe5;
+      background: rgba(18, 52, 34, 0.94);
+    }
+
+    /* Bottom Toolbar */
+    .bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      flex-wrap: nowrap;
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      min-height: 46px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(36, 46, 34, 0.92);
+      border: 1px solid rgba(212, 175, 95, 0.38);
+      color: var(--sand);
+      font-family: var(--font-main);
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: rgba(58, 72, 52, 0.95);
+      border-color: var(--gold);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tool-btn.selected {
+      background: linear-gradient(180deg, rgba(212, 175, 95, 0.34), rgba(130, 98, 40, 0.38));
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 12px rgba(240, 201, 110, 0.32);
+    }
+
+    .tool-btn.action-btn {
+      background: linear-gradient(180deg, rgba(35, 76, 78, 0.92), rgba(22, 52, 56, 0.94));
+      border-color: rgba(76, 212, 217, 0.55);
+      min-width: 102px;
+    }
+
+    .tool-btn.action-btn.ready {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(76, 212, 217, 0.38);
+    }
+
+    .tool-btn.action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .tool-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .tool-cost {
+      font-size: 11px;
+      color: var(--gold-dim);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .tool-key {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      color: rgba(240, 201, 110, 0.7);
+      font-weight: 700;
+    }
+
+    /* Contextual Hint Pill */
+    .hint-pill {
+      pointer-events: none;
+      background: rgba(20, 26, 18, 0.84);
+      border: 1px solid rgba(212, 175, 95, 0.3);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 260px;
+      line-height: 1.25;
+      text-align: right;
+    }
+
+    /* Title & Modals Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 24, 18, 0.52) 0%, rgba(10, 14, 10, 0.82) 100%);
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 560px;
+      width: 100%;
+      padding: 24px 28px;
+      background: linear-gradient(180deg, rgba(28, 36, 26, 0.94) 0%, rgba(18, 24, 18, 0.96) 100%);
+      border: 2px solid var(--plate-strong);
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 195, 0.25);
+      text-align: center;
+    }
+
+    .title-header-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+    }
+
+    .engineer-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 12px;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle, rgba(64, 98, 72, 0.6), rgba(20, 32, 24, 0.9));
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .game-title {
+      font-size: clamp(26px, 4.2vw, 40px);
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .game-subtitle {
+      font-size: 14px;
+      color: var(--emerald);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--sand);
+    }
+
+    .title-tips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .tip-box {
+      background: rgba(14, 20, 14, 0.65);
+      border: 1px solid rgba(212, 175, 95, 0.28);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--muted);
+    }
+
+    .tip-box strong {
+      display: block;
+      color: var(--gold);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .primary-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #e5ba5c 0%, #b8842a 100%);
+      color: #1a1408;
+      border: 2px solid #ffe7a3;
+      border-radius: 10px;
+      padding: 12px 32px;
+      font-family: var(--font-main);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, filter 0.15s ease;
+      min-height: 46px;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .secondary-btn {
+      pointer-events: auto;
+      background: rgba(44, 56, 42, 0.9);
+      color: var(--sand);
+      border: 1px solid var(--plate-strong);
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-family: var(--font-main);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .best-record {
+      font-size: 13px;
+      color: var(--gold-dim);
+    }
+
+    /* Compact / Mobile Landscape Adaptation */
+    @media (max-width: 920px), (max-height: 480px) {
+      #hud-root {
+        padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      }
+      .stats-strip {
+        gap: 8px;
+        padding: 4px 8px;
+      }
+      .stat-item {
+        min-width: 44px;
+      }
+      .stat-label {
+        font-size: 10px;
+      }
+      .stat-value {
+        font-size: 14px;
+      }
+      .season-panel {
+        min-width: 155px;
+        padding: 4px 8px;
+      }
+      .season-header {
+        font-size: 12px;
+      }
+      .tool-btn {
+        min-width: 58px;
+        min-height: 44px;
+        padding: 4px 6px;
+      }
+      .tool-btn.action-btn {
+        min-width: 78px;
+      }
+      .tool-name {
+        font-size: 12px;
+      }
+      .tool-cost {
+        font-size: 10px;
+      }
+      .tool-key {
+        display: none;
+      }
+      .hint-pill {
+        display: none;
+      }
+      .title-card {
+        padding: 10px 14px;
+        gap: 8px;
+        max-width: 640px;
+        max-height: 94dvh;
+        overflow-y: auto;
+      }
+      .engineer-avatar {
+        width: 48px;
+        height: 48px;
+      }
+      .game-title {
+        font-size: 24px;
+      }
+      .game-subtitle {
+        font-size: 11px;
+      }
+      .title-tips {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .tip-box {
+        padding: 5px 7px;
+        font-size: 11px;
+      }
+      .tip-box strong {
+        font-size: 12px;
+      }
+      .title-desc {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      .primary-btn {
+        padding: 8px 24px;
+        font-size: 16px;
+        min-height: 44px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- In-Game HUD Overlay -->
+  <div id="hud-root" class="hud-hidden">
+    <div>
+      <div class="top-bar">
+        <div class="hud-plate stats-strip">
+          <div class="stat-item">
+            <span class="stat-label">Harvests</span>
+            <span id="stat-harvests" class="stat-value emerald">0 / 3</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Population</span>
+            <span id="stat-pop" class="stat-value">180</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Reserves</span>
+            <span id="stat-water" class="stat-value water">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Morale</span>
+            <span id="stat-morale" class="stat-value gold">78%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Stone</span>
+            <span id="stat-stone" class="stat-value gold">140</span>
+          </div>
+        </div>
+
+        <div class="hud-plate season-panel">
+          <div class="season-meta">
+            <div class="season-header">
+              <span id="season-name">Wet Monsoon</span>
+              <span id="year-label">Year 1</span>
+            </div>
+            <div class="season-bar-track">
+              <div id="season-fill" class="season-bar-fill"></div>
+              <div class="season-markers">
+                <span style="left: 40%"></span>
+                <span style="left: 70%"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-plate sim-controls">
+          <button id="btn-pause" class="icon-btn" title="Pause / Resume (Space)">II</button>
+          <button id="btn-speed" class="icon-btn" title="Toggle 1x / 2x Speed">1x</button>
+          <button id="btn-mute" class="icon-btn" title="Mute / Unmute Audio">SFX</button>
+          <button id="btn-help" class="icon-btn" title="Engineer Guide">?</button>
+          <button id="btn-restart" class="icon-btn" title="Restart Kingdom">↻</button>
+        </div>
+      </div>
+
+      <div class="event-banner-wrap">
+        <div id="event-banner" class="event-banner"></div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="hud-plate toolbar-group" id="build-toolbar">
+        <button class="tool-btn selected" data-tool="canal">
+          <span class="tool-key">1</span>
+          <span class="tool-name">Canal</span>
+          <span class="tool-cost">10 Stone</span>
+        </button>
+        <button class="tool-btn" data-tool="baray">
+          <span class="tool-key">2</span>
+          <span class="tool-name">Baray</span>
+          <span class="tool-cost">35 Stone</span>
+        </button>
+        <button class="tool-btn" data-tool="sluice">
+          <span class="tool-key">3</span>
+          <span class="tool-name">Sluice</span>
+          <span class="tool-cost">20 Stone</span>
+        </button>
+        <button class="tool-btn" data-tool="dredge">
+          <span class="tool-key">4</span>
+          <span class="tool-name">Dredge</span>
+          <span class="tool-cost">Clear Silt</span>
+        </button>
+        <button class="tool-btn" data-tool="demolish">
+          <span class="tool-key">5</span>
+          <span class="tool-name">Reclaim</span>
+          <span class="tool-cost">+50% Stone</span>
+        </button>
+      </div>
+
+      <div class="hud-plate toolbar-group">
+        <button id="btn-offering" class="tool-btn action-btn" title="Spend 120 Water to boost Morale &amp; Stone (Q)">
+          <span class="tool-key">Q</span>
+          <span class="tool-name">Offering</span>
+          <span class="tool-cost">120 Water</span>
+        </button>
+        <button id="btn-festival" class="tool-btn action-btn" title="Host Water Festival Boat Races (E)">
+          <span class="tool-key">E</span>
+          <span class="tool-name">Festival</span>
+          <span class="tool-cost">250W · 65%M</span>
+        </button>
+      </div>
+
+      <div id="hint-pill" class="hint-pill">
+        Click or drag to carve canals. Click any Sluice Gate to toggle Open/Closed.
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay (over live animated valley) -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="title-card">
+      <div class="title-header-row">
+        <img class="engineer-avatar" src="assets/sprites/engineer_portrait.png" alt="Khmer Royal Engineer">
+        <div>
+          <h1 class="game-title">Sluiceways of Angkor</h1>
+          <div class="game-subtitle">Khmer Hydraulic Engineering &amp; Rice Statecraft</div>
+        </div>
+      </div>
+      <p class="title-desc">
+        Command the monsoon waters of Angkor. Carve sandstone canals, fill massive baray reservoirs during the wet season, dredge silted sluices, and irrigate three emerald rice harvests a year through the dry season.
+      </p>
+      <div class="title-tips">
+        <div class="tip-box">
+          <strong>1. Capture Monsoon</strong>
+          Connect northern rivers to Baray reservoirs &amp; south spillways before floods strike.
+        </div>
+        <div class="tip-box">
+          <strong>2. Hold &amp; Irrigate</strong>
+          Toggle Sluice Gates to store water, then release it in the Dry Season for 3 harvests/year.
+        </div>
+        <div class="tip-box">
+          <strong>3. Unite Districts</strong>
+          Dredge silted channels, make Temple Offerings, and host Water Festival boat races!
+        </div>
+      </div>
+      <div id="title-best" class="best-record"></div>
+      <button id="btn-start" class="primary-btn">Begin Engineering</button>
+    </div>
+  </div>
+
+  <!-- How-To-Play Modal -->
+  <div id="help-overlay" class="modal-backdrop hud-hidden">
+    <div class="title-card">
+      <h2 class="game-title" style="font-size: 28px;">Royal Hydraulic Codex</h2>
+      <div class="title-tips" style="grid-template-columns: 1fr;">
+        <div class="tip-box">
+          <strong>Waterways &amp; Spillways</strong>
+          Canals move water from the northern Catchment Rivers to Rice Paddies and Temple Hubs. Canals or open Sluice Gates along the bottom southern edge act as Overflow Spillways to safely vent monsoon floods.
+        </div>
+        <div class="tip-box">
+          <strong>Barays &amp; Sluice Gates</strong>
+          Baray Reservoirs store 5× water volume. Click any Sluice Gate to toggle it Open or Closed—seal Barays before the Dry Season, then open them to feed three harvests a year.
+        </div>
+        <div class="tip-box">
+          <strong>Silt, Offerings &amp; Water Festival</strong>
+          Upstream deforestation clogs waterways with muddy silt—use the Dredge tool to clear it before canals overflow. Spend water on Temple Offerings for morale, and launch the Water Festival to race boats and unite Angkor!
+        </div>
+      </div>
+      <button id="btn-help-close" class="primary-btn">Return to Valley</button>
+    </div>
+  </div>
+
+  <!-- Game Over / Triumph Modal -->
+  <div id="end-overlay" class="modal-backdrop hud-hidden">
+    <div class="title-card">
+      <h2 id="end-title" class="game-title" style="font-size: 32px;">Kingdom Chronicle</h2>
+      <p id="end-desc" class="title-desc"></p>
+      <div id="end-stats" class="best-record" style="font-size: 15px; color: var(--sand);"></div>
+      <div class="modal-actions">
+        <button id="btn-continue" class="secondary-btn hud-hidden">Keep Playing</button>
+        <button id="btn-end-restart" class="primary-btn">New Kingdom</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

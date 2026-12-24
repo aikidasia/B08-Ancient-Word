@@ -1,0 +1,81 @@
+{
+  "serf_walk_side": {
+    "files": [
+      {
+        "type": "image",
+        "key": "serf_walk_side__f000",
+        "url": "assets/serf_walk_side/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f001",
+        "url": "assets/serf_walk_side/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f002",
+        "url": "assets/serf_walk_side/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f003",
+        "url": "assets/serf_walk_side/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f004",
+        "url": "assets/serf_walk_side/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f005",
+        "url": "assets/serf_walk_side/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f006",
+        "url": "assets/serf_walk_side/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f007",
+        "url": "assets/serf_walk_side/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f008",
+        "url": "assets/serf_walk_side/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f009",
+        "url": "assets/serf_walk_side/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f010",
+        "url": "assets/serf_walk_side/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f011",
+        "url": "assets/serf_walk_side/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f012",
+        "url": "assets/serf_walk_side/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "serf_walk_side__f013",
+        "url": "assets/serf_walk_side/frame_013.png"
+      },
+      {
+        "type": "animation",
+        "key": "serf_walk_side__anims",
+        "url": "assets/serf_walk_side/animation.json"
+      }
+    ]
+  }
+}

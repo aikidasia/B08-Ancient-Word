@@ -1,0 +1,96 @@
+{
+  "bailiff_tally": {
+    "files": [
+      {
+        "type": "image",
+        "key": "bailiff_tally__f000",
+        "url": "assets/bailiff_tally/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f001",
+        "url": "assets/bailiff_tally/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f002",
+        "url": "assets/bailiff_tally/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f003",
+        "url": "assets/bailiff_tally/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f004",
+        "url": "assets/bailiff_tally/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f005",
+        "url": "assets/bailiff_tally/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f006",
+        "url": "assets/bailiff_tally/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f007",
+        "url": "assets/bailiff_tally/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f008",
+        "url": "assets/bailiff_tally/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f009",
+        "url": "assets/bailiff_tally/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f010",
+        "url": "assets/bailiff_tally/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f011",
+        "url": "assets/bailiff_tally/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f012",
+        "url": "assets/bailiff_tally/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f013",
+        "url": "assets/bailiff_tally/frame_013.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f014",
+        "url": "assets/bailiff_tally/frame_014.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f015",
+        "url": "assets/bailiff_tally/frame_015.png"
+      },
+      {
+        "type": "image",
+        "key": "bailiff_tally__f016",
+        "url": "assets/bailiff_tally/frame_016.png"
+      },
+      {
+        "type": "animation",
+        "key": "bailiff_tally__anims",
+        "url": "assets/bailiff_tally/animation.json"
+      }
+    ]
+  }
+}

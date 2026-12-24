@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Baltic Guild Ledger</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'MedievalSharp';
+      src: url('assets/fonts/MedievalSharp.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f5ebd6;
+      --parchment-deep: #e8d7b7;
+      --parchment-edge: #c7ae82;
+      --ink: #2b1d12;
+      --ink-muted: #5c4430;
+      --crimson: #9e241b;
+      --crimson-bright: #d42b1e;
+      --wax-red: #8c1f19;
+      --baltic: #2d4c5c;
+      --sage: #386144;
+      --gold: #a6741e;
+      --shadow: rgba(31, 20, 10, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #23333d;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Parchment HUD Bar */
+    .top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: linear-gradient(180deg, rgba(246, 236, 214, 0.96), rgba(232, 215, 183, 0.96));
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px var(--shadow), inset 0 0 0 1px rgba(255, 250, 235, 0.7);
+      max-width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding: 2px 8px;
+      border-right: 1px solid rgba(92, 68, 48, 0.3);
+    }
+
+    .hud-stat:last-child {
+      border-right: none;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 18px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .hud-value.good { color: var(--sage); }
+    .hud-value.gold { color: var(--gold); }
+
+    @keyframes redInkPulse {
+      0%, 100% {
+        color: var(--crimson);
+        text-shadow: 0 0 2px rgba(212, 43, 30, 0.25);
+        background-color: rgba(158, 36, 27, 0.08);
+      }
+      50% {
+        color: var(--crimson-bright);
+        text-shadow: 0 0 10px rgba(212, 43, 30, 0.75);
+        background-color: rgba(212, 43, 30, 0.2);
+      }
+    }
+
+    .debt-pulse {
+      animation: redInkPulse 1.35s ease-in-out infinite;
+      border-radius: 4px;
+      outline: 1.5px solid rgba(158, 36, 27, 0.65);
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ink {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 14px;
+      background: var(--parchment);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      padding: 6px 11px;
+      min-height: 36px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--ink);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .btn-ink:hover:not(:disabled) {
+      background: #fff6e3;
+    }
+
+    .btn-ink:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .btn-ink:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-wax {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 15px;
+      background: linear-gradient(180deg, #ab2a20, #7d1912);
+      color: #fdf5e6;
+      border: 1.5px solid #3a0b07;
+      border-radius: 5px;
+      padding: 8px 14px;
+      min-height: 40px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #3a0b07, 0 4px 10px rgba(40, 10, 5, 0.35);
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .btn-wax:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-wax:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-wax:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-sage {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 14px;
+      background: linear-gradient(180deg, #477855, #2f543a);
+      color: #f8f2e4;
+      border: 1.5px solid #1a3020;
+      border-radius: 4px;
+      padding: 7px 12px;
+      min-height: 38px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #1a3020;
+    }
+
+    .btn-sage:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-sage:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Event / Devaluation Banner */
+    .event-ribbon {
+      align-self: flex-start;
+      margin-top: 6px;
+      background: rgba(246, 236, 214, 0.95);
+      border: 1.5px solid var(--ink);
+      border-left: 5px solid var(--baltic);
+      border-radius: 4px;
+      padding: 5px 11px;
+      font-size: 13px;
+      max-width: 460px;
+      box-shadow: 0 3px 8px var(--shadow);
+      line-height: 1.3;
+    }
+
+    .event-ribbon.alert {
+      border-left-color: var(--crimson);
+      background: #fae8e3;
+      color: #5c120d;
+    }
+
+    /* Main Workspace Layout */
+    .workspace-row {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* Left bottom quick warehouse stock pill */
+    .stock-strip {
+      margin-right: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 235, 214, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 5px 10px;
+      box-shadow: 0 4px 10px var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .stock-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .stock-item img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    /* Dockable Parchment Folio Panel */
+    .folio-panel {
+      width: min(440px, 46vw);
+      max-height: calc(100dvh - 110px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(248, 239, 220, 0.97), rgba(235, 219, 188, 0.97));
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(20, 12, 5, 0.45), inset 0 0 0 1px rgba(255, 250, 235, 0.65);
+      overflow: hidden;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .folio-panel.collapsed {
+      max-height: 48px;
+    }
+
+    .folio-panel.debt-alert {
+      border-color: var(--crimson);
+      box-shadow: 0 0 18px rgba(185, 36, 26, 0.45), 0 8px 24px rgba(20, 12, 5, 0.45);
+    }
+
+    .folio-tabs {
+      display: flex;
+      align-items: stretch;
+      background: var(--parchment-deep);
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .folio-tab {
+      flex: 1;
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 14px;
+      padding: 9px 6px;
+      background: transparent;
+      border: none;
+      border-right: 1px solid rgba(43, 29, 18, 0.25);
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 42px;
+    }
+
+    .folio-tab:last-child { border-right: none; }
+
+    .folio-tab.active {
+      background: var(--parchment);
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: inset 0 -3px 0 var(--wax-red);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--wax-red);
+      color: #fff6e8;
+      font-family: 'Spectral', serif;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .folio-collapse-btn {
+      width: 38px;
+      flex: 0 0 38px;
+      background: rgba(43, 29, 18, 0.08);
+      border: none;
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .folio-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .folio-panel.collapsed .folio-body,
+    .folio-panel.collapsed .folio-footer {
+      display: none;
+    }
+
+    .folio-footer {
+      padding: 8px 12px;
+      background: var(--parchment-deep);
+      border-top: 1.5px solid rgba(43, 29, 18, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Cards inside Folio */
+    .card {
+      background: rgba(255, 250, 238, 0.85);
+      border: 1.5px solid rgba(43, 29, 18, 0.55);
+      border-radius: 6px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: rgba(232, 215, 183, 0.5);
+      border: 1px solid rgba(43, 29, 18, 0.25);
+      border-radius: 5px;
+      padding: 2px;
+    }
+
+    .card-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 16px;
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 2px 0 0;
+      line-height: 1.25;
+    }
+
+    .inspect-note {
+      font-size: 13px;
+      font-style: italic;
+      background: rgba(232, 215, 183, 0.45);
+      border-left: 3px solid var(--gold);
+      padding: 5px 8px;
+      border-radius: 3px;
+      line-height: 1.3;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .card-actions button {
+      flex: 1;
+      min-width: 110px;
+    }
+
+    /* Voyage Planner Options */
+    .option-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .option-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .segmented {
+      display: flex;
+      gap: 5px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      font-family: 'Spectral', serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 6px;
+      min-height: 36px;
+      background: var(--parchment);
+      color: var(--ink);
+      border: 1.5px solid rgba(43, 29, 18, 0.45);
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.15;
+    }
+
+    .seg-btn.selected {
+      background: var(--baltic);
+      color: #f8f2e4;
+      border-color: #192d38;
+    }
+
+    .seg-btn.warn-selected {
+      background: var(--crimson);
+      color: #fff6e8;
+      border-color: #4f0e09;
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .risk-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .pill {
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: rgba(45, 76, 92, 0.14);
+      color: var(--baltic);
+      font-weight: 700;
+    }
+
+    .pill.danger {
+      background: rgba(158, 36, 27, 0.14);
+      color: var(--crimson);
+    }
+
+    .pill.safe {
+      background: rgba(56, 97, 68, 0.16);
+      color: var(--sage);
+    }
+
+    /* Double-Entry Ledger Table */
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ledger-col {
+      background: rgba(255, 251, 240, 0.85);
+      border: 1px solid rgba(43, 29, 18, 0.4);
+      border-radius: 4px;
+      padding: 7px 8px;
+      font-size: 12.5px;
+    }
+
+    .ledger-col h4 {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 14px;
+      margin: 0 0 5px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(43, 29, 18, 0.3);
+    }
+
+    .ledger-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 0;
+    }
+
+    .ledger-line.total {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1.5px double var(--ink);
+      font-weight: 700;
+    }
+
+    .journal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 12px;
+      border-top: 1px solid rgba(43, 29, 18, 0.3);
+      padding-top: 6px;
+    }
+
+    .journal-entry {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 5px;
+      border-radius: 3px;
+      background: rgba(232, 215, 183, 0.3);
+    }
+
+    .journal-entry.red-ink {
+      color: var(--crimson);
+      background: rgba(158, 36, 27, 0.1);
+      font-weight: 700;
+    }
+
+    /* Fullscreen Title & End Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 18, 12, 0.52);
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .parchment-scroll {
+      width: min(520px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f8eed9, #e7d4b0);
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      padding: 22px 24px;
+      box-shadow: 0 16px 42px rgba(15, 9, 4, 0.6), inset 0 0 0 2px rgba(255, 250, 236, 0.65);
+      text-align: center;
+    }
+
+    .title-crest {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      margin: 0 auto 6px;
+      display: block;
+    }
+
+    .scroll-title {
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: clamp(28px, 4.5vw, 40px);
+      margin: 0 0 8px;
+      color: var(--ink);
+      line-height: 1.08;
+    }
+
+    .scroll-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      margin: 0 auto 14px;
+      max-width: 440px;
+    }
+
+    .scroll-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 0 18px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(43, 29, 18, 0.35);
+      border-radius: 5px;
+      padding: 7px 8px;
+      font-size: 12px;
+      line-height: 1.28;
+    }
+
+    .pillar strong {
+      display: block;
+      font-family: 'MedievalSharp', Georgia, serif;
+      font-size: 13.5px;
+      color: var(--baltic);
+      margin-bottom: 2px;
+    }
+
+    .start-cta {
+      font-size: 19px;
+      padding: 12px 28px;
+      min-height: 48px;
+    }
+
+    /* Toast Log */
+    .toast-area {
+      position: fixed;
+      left: 14px;
+      bottom: 62px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+      max-width: min(360px, 45vw);
+    }
+
+    .toast {
+      background: rgba(246, 236, 214, 0.96);
+      border: 1.5px solid var(--ink);
+      border-left: 4px solid var(--sage);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 13px;
+      box-shadow: 0 3px 10px var(--shadow);
+    }
+
+    .toast.bad {
+      border-left-color: var(--crimson);
+      color: #6b150e;
+    }
+
+    @media (max-width: 860px) {
+      .folio-panel {
+        width: min(380px, 54vw);
+      }
+      .hud-value {
+        font-size: 16px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .top-hud {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+      .hud-stat {
+        padding: 1px 5px;
+      }
+      .hud-label {
+        font-size: 10px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      .folio-panel {
+        width: min(360px, 64vw);
+        max-height: calc(100dvh - 96px);
+      }
+      .stock-strip {
+        display: none;
+      }
+      .scroll-pillars {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 480px) {
+      .parchment-scroll {
+        padding: 12px 16px;
+      }
+      .title-crest {
+        width: 42px;
+        height: 42px;
+        margin-bottom: 4px;
+      }
+      .scroll-title {
+        font-size: 26px;
+        margin-bottom: 4px;
+      }
+      .scroll-subtitle {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .scroll-pillars {
+        margin-bottom: 10px;
+      }
+      .start-cta {
+        font-size: 16px;
+        padding: 8px 20px;
+        min-height: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header class="top-hud interactive" id="top-hud" style="display:none;">
+      <div class="hud-group">
+        <div class="hud-stat">
+          <span class="hud-label">Season</span>
+          <span class="hud-value" id="hud-season">1 / 8</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Silver Marks</span>
+          <span class="hud-value gold" id="hud-cash">220 Mk</span>
+        </div>
+        <div class="hud-stat" id="hud-debt-box">
+          <span class="hud-label">Bank Debt</span>
+          <span class="hud-value" id="hud-debt">0 / 180</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Guild Rep</span>
+          <span class="hud-value good" id="hud-rep">55</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Net Equity</span>
+          <span class="hud-value" id="hud-equity">220 / 600</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button class="btn-ink" id="btn-mute" title="Toggle Sound">Sound: On</button>
+      </div>
+    </header>
+
+    <!-- Dynamic Market / Devaluation Ribbon -->
+    <div class="event-ribbon interactive" id="event-ribbon" style="display:none;"></div>
+
+    <!-- Bottom / Side Workspace -->
+    <div class="workspace-row" id="workspace-row" style="display:none;">
+      <div class="stock-strip interactive" id="stock-strip" title="Export-ready warehouse stock"></div>
+
+      <section class="folio-panel interactive" id="folio-panel">
+        <div class="folio-tabs">
+          <button class="folio-tab active" data-tab="inspect" id="tab-inspect">
+            Inspect <span class="tab-badge" id="badge-inspect">0</span>
+          </button>
+          <button class="folio-tab" data-tab="voyages" id="tab-voyages">
+            Voyages <span class="tab-badge" id="badge-voyages">0</span>
+          </button>
+          <button class="folio-tab" data-tab="ledger" id="tab-ledger">
+            Ledger
+          </button>
+          <button class="folio-collapse-btn" id="btn-collapse" title="Toggle Folio Panel">▾</button>
+        </div>
+
+        <div class="folio-body" id="folio-body"></div>
+
+        <div class="folio-footer">
+          <span id="footer-status" style="font-size:12.5px; color:var(--ink-muted);">Inspect goods, then dispatch cogs.</span>
+          <button class="btn-wax" id="btn-sail-season">Sail Season</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast-area" id="toast-area"></div>
+
+  <!-- Title Overlay -->
+  <div class="modal-backdrop" id="title-modal">
+    <div class="parchment-scroll">
+      <img src="assets/sprites/merchant.png" alt="Lubeck Guild Merchant" class="title-crest">
+      <h1 class="scroll-title">Baltic Guild Ledger</h1>
+      <p class="scroll-subtitle">
+        Manage a Lübeck Hanseatic warehouse and Baltic fleet. Enforce craft standards, issue paper bills of exchange, and insure multi-ship voyages to reach <strong>950 Marks Equity</strong> and <strong>75 Guild Standing</strong>.
+      </p>
+      <div class="scroll-pillars">
+        <div class="pillar">
+          <strong>1. Guild Standards</strong>
+          Approve fine timber, amber, herring &amp; wool; rework flawed batches to build standing.
+        </div>
+        <div class="pillar">
+          <strong>2. Bills &amp; Credit</strong>
+          Use Bills of Exchange to beat pirates and survive silver coin devaluations.
+        </div>
+        <div class="pillar">
+          <strong>3. Risk Pooling</strong>
+          Split cargo across multiple cogs and buy marine insurance before North Sea storms strike.
+        </div>
+      </div>
+      <button class="btn-wax start-cta" id="btn-start-game">Start Trading</button>
+    </div>
+  </div>
+
+  <!-- Victory / Bankruptcy End Modal -->
+  <div class="modal-backdrop hidden" id="end-modal">
+    <div class="parchment-scroll" id="end-modal-content"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

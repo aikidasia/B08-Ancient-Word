@@ -1,0 +1,94 @@
+{
+  "anims": [
+    {
+      "key": "bailiff_tally",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "bailiff_tally__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f013",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f014",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f015",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bailiff_tally__f016",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    64,
+    128
+  ],
+  "contentBox": [
+    10,
+    40,
+    54,
+    126
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

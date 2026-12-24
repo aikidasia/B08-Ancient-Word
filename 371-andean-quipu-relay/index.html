@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Andean Quipu Relay</title>
+  <style>
+    @font-face {
+      font-family: 'SpectralTitle';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaUI';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --terracotta: #c85232;
+      --terracotta-dark: #8e311a;
+      --ochre: #e2a738;
+      --ochre-light: #f4d27a;
+      --indigo: #1e2a4a;
+      --indigo-deep: #131b32;
+      --turquoise: #2c9b9b;
+      --turquoise-light: #5fd1cc;
+      --cream: #f5ebd6;
+      --slate: #3d4859;
+      --danger: #d93829;
+      --ok: #3ea868;
+      --panel-bg: rgba(22, 30, 52, 0.92);
+      --panel-border: rgba(226, 167, 56, 0.72);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #131b32;
+      font-family: 'VarelaUI', system-ui, sans-serif;
+      color: var(--cream);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Woven Andean border accent */
+    .andean-card {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: 0 8px 26px rgba(8, 12, 24, 0.62), inset 0 1px 0 rgba(255, 236, 188, 0.18);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #season-pill {
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 158px;
+    }
+
+    #season-title {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 15px;
+      line-height: 1.1;
+      color: var(--ochre-light);
+      letter-spacing: 0.3px;
+    }
+
+    #season-sub {
+      font-size: 12px;
+      color: var(--turquoise-light);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #season-pill.el-nino {
+      border-color: #ef6345;
+      background: rgba(74, 22, 18, 0.92);
+    }
+
+    #season-pill.el-nino #season-sub {
+      color: #ffb199;
+    }
+
+    /* Zone Reserve Gauges */
+    #zone-gauges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+    }
+
+    .zone-gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 96px;
+      cursor: pointer;
+    }
+
+    .zone-gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .zone-gauge-name {
+      font-weight: 700;
+      color: var(--cream);
+    }
+
+    .zone-gauge-val {
+      font-size: 12px;
+      color: var(--ochre-light);
+    }
+
+    .zone-bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .zone-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .zone-gauge.critical .zone-gauge-val {
+      color: #ff7b6b;
+      font-weight: 700;
+    }
+
+    /* Stats + Audio/Help */
+    #stats-pill {
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #b7c2d6;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      color: var(--ochre-light);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--cream);
+      font-family: 'VarelaUI', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Event Toast Banner */
+    #event-toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(20, 30, 54, 0.94);
+      border: 2px solid var(--ochre);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      text-align: center;
+      max-width: min(92vw, 560px);
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #event-toast.visible {
+      opacity: 1;
+    }
+
+    #event-toast.toast-good {
+      border-color: var(--ok);
+      background: rgba(18, 56, 38, 0.94);
+    }
+
+    #event-toast.toast-warn {
+      border-color: #ef6345;
+      background: rgba(78, 24, 18, 0.95);
+    }
+
+    #event-toast.toast-info {
+      border-color: var(--turquoise-light);
+      background: rgba(18, 48, 58, 0.94);
+    }
+
+    /* Bottom Active Orders Dock */
+    #bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    #orders-dock {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+      max-width: 72%;
+    }
+
+    .order-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 2px solid var(--ochre);
+      background: rgba(24, 34, 58, 0.94);
+      color: var(--cream);
+      cursor: pointer;
+      font-family: 'VarelaUI', sans-serif;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .order-chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--ochre-light);
+    }
+
+    .order-chip.urgent {
+      border-color: #f05a3e;
+      background: rgba(74, 24, 20, 0.94);
+    }
+
+    .order-chip.selected {
+      border-color: var(--turquoise-light);
+      box-shadow: 0 0 0 2px rgba(95, 209, 204, 0.45);
+    }
+
+    .order-qty-badge {
+      background: var(--terracotta);
+      color: #fff;
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 18px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .order-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      line-height: 1.15;
+    }
+
+    .order-route-lbl {
+      font-weight: 700;
+      color: var(--cream);
+      font-size: 13px;
+    }
+
+    .order-timer-lbl {
+      color: var(--ochre-light);
+      font-size: 11px;
+    }
+
+    #shortcut-status {
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--turquoise-light);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Quipu Knotting Loom Drawer */
+    #quipu-drawer {
+      position: fixed;
+      top: 66px;
+      right: 12px;
+      bottom: 12px;
+      width: min(370px, calc(100vw - 24px));
+      z-index: 20;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px;
+      gap: 9px;
+      overflow-y: auto;
+    }
+
+    .quipu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 1px solid rgba(226, 167, 56, 0.35);
+      padding-bottom: 8px;
+    }
+
+    .quipu-title {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 19px;
+      color: var(--ochre-light);
+      margin: 0;
+      line-height: 1.1;
+    }
+
+    .quipu-subtitle {
+      font-size: 12px;
+      color: #c8d3e6;
+      margin-top: 2px;
+    }
+
+    .quipu-target-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(12, 18, 34, 0.78);
+      border: 1px solid rgba(226, 167, 56, 0.4);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .target-box {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .target-box span:first-child {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #b7c2d6;
+    }
+
+    .target-num {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 28px;
+      line-height: 1.05;
+      color: var(--ochre-light);
+    }
+
+    .encoded-num {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 28px;
+      line-height: 1.05;
+      color: var(--turquoise-light);
+    }
+
+    .encoded-num.exact-match {
+      color: #5ee694;
+    }
+
+    /* Quipu Cord Tiers */
+    .quipu-loom {
+      background: linear-gradient(180deg, rgba(32, 42, 68, 0.85), rgba(18, 25, 44, 0.9));
+      border: 1px solid rgba(245, 235, 214, 0.2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+    }
+
+    .cord-header-braid {
+      height: 8px;
+      border-radius: 4px;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--terracotta),
+        var(--terracotta) 8px,
+        var(--ochre) 8px,
+        var(--ochre) 16px,
+        var(--turquoise) 16px,
+        var(--turquoise) 24px
+      );
+      margin-bottom: 2px;
+    }
+
+    .knot-tier {
+      display: grid;
+      grid-template-columns: 78px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .tier-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .tier-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .tier-place {
+      font-size: 11px;
+      color: #aebad0;
+    }
+
+    .knot-beads {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 28px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .knot-bead {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .knot-bead.hundreds { background: var(--terracotta); }
+    .knot-bead.tens { background: var(--turquoise); }
+    .knot-bead.ones { background: var(--ochre); }
+
+    .knot-empty {
+      font-size: 11px;
+      color: #8795b0;
+      font-style: italic;
+    }
+
+    .tier-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .knot-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 2px solid rgba(245, 235, 214, 0.35);
+      background: rgba(36, 48, 78, 0.95);
+      color: var(--cream);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .knot-btn:active {
+      transform: scale(0.92);
+    }
+
+    .knot-btn.plus {
+      background: rgba(44, 155, 155, 0.35);
+      border-color: var(--turquoise-light);
+    }
+
+    .tier-digit {
+      width: 24px;
+      text-align: center;
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 20px;
+      color: var(--cream);
+    }
+
+    /* Route selector */
+    .route-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .route-list-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #b7c2d6;
+    }
+
+    .route-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 2px solid rgba(245, 235, 214, 0.25);
+      background: rgba(16, 23, 42, 0.85);
+      color: var(--cream);
+      cursor: pointer;
+      font-family: 'VarelaUI', sans-serif;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .route-option.selected {
+      border-color: var(--ochre-light);
+      background: rgba(54, 46, 26, 0.9);
+    }
+
+    .route-option.blocked {
+      opacity: 0.55;
+      border-color: #d93829;
+      cursor: not-allowed;
+    }
+
+    .route-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag-fast { background: rgba(62, 168, 104, 0.28); color: #7ef2a9; }
+    .tag-fog { background: rgba(155, 180, 210, 0.28); color: #d1e3f8; }
+    .tag-blocked { background: rgba(217, 56, 41, 0.35); color: #ff9c90; }
+    .tag-safe { background: rgba(226, 167, 56, 0.26); color: var(--ochre-light); }
+    .tag-secret { background: rgba(44, 155, 155, 0.36); color: var(--turquoise-light); }
+
+    /* Primary Action Buttons */
+    .btn-primary {
+      background: linear-gradient(180deg, var(--terracotta), var(--terracotta-dark));
+      color: var(--cream);
+      border: 2px solid var(--ochre-light);
+      border-radius: 10px;
+      padding: 11px 18px;
+      min-height: 46px;
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 42, 74, 0.92);
+      color: var(--cream);
+      border: 2px solid rgba(226, 167, 56, 0.6);
+      border-radius: 10px;
+      padding: 9px 14px;
+      min-height: 44px;
+      font-family: 'VarelaUI', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quipu-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .quipu-actions .btn-primary {
+      flex: 1;
+    }
+
+    /* Fullscreen Modal Backdrops (Title, Help, Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(16, 22, 42, 0.28), rgba(10, 14, 28, 0.58));
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .title-crest {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--turquoise-light);
+      font-weight: 700;
+    }
+
+    .main-title {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.05;
+      margin: 0;
+      color: var(--ochre-light);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .title-desc {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--cream);
+      max-width: 460px;
+    }
+
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .pillar-box {
+      background: rgba(12, 18, 34, 0.72);
+      border: 1px solid rgba(226, 167, 56, 0.4);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pillar-title {
+      font-family: 'SpectralTitle', Georgia, serif;
+      font-size: 14px;
+      color: var(--ochre-light);
+    }
+
+    .pillar-text {
+      font-size: 12px;
+      color: #c8d3e6;
+      line-height: 1.3;
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .summary-stat {
+      background: rgba(12, 18, 34, 0.76);
+      border: 1px solid rgba(226, 167, 56, 0.35);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-stat .stat-val {
+      font-size: 22px;
+    }
+
+    /* Compact Landscape Phone & Editor Pane adjustments */
+    @media (max-width: 900px) {
+      #hud-top {
+        padding-left: 44px;
+      }
+      #season-pill {
+        min-width: 128px;
+        padding: 4px 8px;
+      }
+      #season-title {
+        font-size: 13px;
+      }
+      #season-sub {
+        font-size: 11px;
+      }
+      .zone-gauge {
+        min-width: 72px;
+      }
+      #stats-pill {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      #quipu-drawer {
+        top: 56px;
+        width: min(336px, calc(100vw - 16px));
+        padding: 10px;
+        gap: 6px;
+      }
+      .pillar-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 440px) {
+      .modal-panel {
+        padding: 14px 18px;
+        gap: 8px;
+      }
+      .pillar-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      #quipu-drawer {
+        top: 52px;
+        bottom: 6px;
+        padding: 8px 10px;
+        gap: 5px;
+      }
+      .target-num, .encoded-num {
+        font-size: 22px;
+      }
+      .knot-btn {
+        width: 44px;
+        height: 40px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div id="season-pill" class="andean-card">
+          <div id="season-title">Season 1 · Harvest Calm</div>
+          <div id="season-sub">Deliveries: <span id="season-progress">0 / 3</span></div>
+        </div>
+      </div>
+
+      <div id="zone-gauges" class="andean-card hud-group">
+        <div class="zone-gauge" data-zone="coast">
+          <div class="zone-gauge-head">
+            <span class="zone-gauge-name">Coast</span>
+            <span class="zone-gauge-val" id="res-coast">80%</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="bar-coast" style="width:80%;background:#2c9b9b;"></div></div>
+        </div>
+        <div class="zone-gauge" data-zone="terraces">
+          <div class="zone-gauge-head">
+            <span class="zone-gauge-name">Terraces</span>
+            <span class="zone-gauge-val" id="res-terraces">80%</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="bar-terraces" style="width:80%;background:#e2a738;"></div></div>
+        </div>
+        <div class="zone-gauge" data-zone="highlands">
+          <div class="zone-gauge-head">
+            <span class="zone-gauge-name">Highlands</span>
+            <span class="zone-gauge-val" id="res-highlands">80%</span>
+          </div>
+          <div class="zone-bar-track"><div class="zone-bar-fill" id="bar-highlands" style="width:80%;background:#6b8cd9;"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div id="stats-pill" class="andean-card">
+          <div class="stat-item">
+            <span class="stat-label">Score</span>
+            <span class="stat-val" id="hud-score">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Accuracy</span>
+            <span class="stat-val" id="hud-accuracy">100%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Streak</span>
+            <span class="stat-val" id="hud-streak">0</span>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+        <button id="btn-help" class="icon-btn" aria-label="How to Play" title="How to Play">?</button>
+      </div>
+    </div>
+
+    <!-- Bottom Active Orders Dock -->
+    <div id="bottom-bar" class="hidden">
+      <div id="orders-dock"></div>
+      <div id="shortcut-status" class="andean-card">
+        <span id="shortcut-text">Streak 2: Unlock High Ridge Shortcut</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="event-toast"></div>
+
+  <!-- Quipu Knotting Drawer -->
+  <div id="quipu-drawer" class="andean-card hidden">
+    <div class="quipu-header">
+      <div>
+        <h2 class="quipu-title" id="quipu-order-title">Quipu Record Cord</h2>
+        <div class="quipu-subtitle" id="quipu-order-sub">Coast → Terraces · Dried Fish</div>
+      </div>
+      <button id="btn-close-quipu" class="icon-btn" style="width:36px;height:36px;font-size:15px;" aria-label="Close">✕</button>
+    </div>
+
+    <div class="quipu-target-row">
+      <div class="target-box">
+        <span>Storehouse Request</span>
+        <span class="target-num" id="quipu-target-val">145</span>
+      </div>
+      <div class="target-box" style="text-align:right;">
+        <span>Knotted Tally</span>
+        <span class="encoded-num" id="quipu-encoded-val">000</span>
+      </div>
+    </div>
+
+    <div class="quipu-loom">
+      <div class="cord-header-braid"></div>
+
+      <div class="knot-tier" data-tier="hundreds">
+        <div class="tier-info">
+          <span class="tier-name" style="color:#f49474;">HUNDREDS</span>
+          <span class="tier-place">× 100</span>
+        </div>
+        <div class="knot-beads" id="beads-hundreds" title="Tap to add a knot"></div>
+        <div class="tier-controls">
+          <button class="knot-btn minus" data-tier="hundreds" data-delta="-1">−</button>
+          <span class="tier-digit" id="digit-hundreds">0</span>
+          <button class="knot-btn plus" data-tier="hundreds" data-delta="1">+</button>
+        </div>
+      </div>
+
+      <div class="knot-tier" data-tier="tens">
+        <div class="tier-info">
+          <span class="tier-name" style="color:#6ce0db;">TENS</span>
+          <span class="tier-place">× 10</span>
+        </div>
+        <div class="knot-beads" id="beads-tens" title="Tap to add a knot"></div>
+        <div class="tier-controls">
+          <button class="knot-btn minus" data-tier="tens" data-delta="-1">−</button>
+          <span class="tier-digit" id="digit-tens">0</span>
+          <button class="knot-btn plus" data-tier="tens" data-delta="1">+</button>
+        </div>
+      </div>
+
+      <div class="knot-tier" data-tier="ones">
+        <div class="tier-info">
+          <span class="tier-name" style="color:#f4d27a;">ONES</span>
+          <span class="tier-place">× 1</span>
+        </div>
+        <div class="knot-beads" id="beads-ones" title="Tap to add a knot"></div>
+        <div class="tier-controls">
+          <button class="knot-btn minus" data-tier="ones" data-delta="-1">−</button>
+          <span class="tier-digit" id="digit-ones">0</span>
+          <button class="knot-btn plus" data-tier="ones" data-delta="1">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="route-list">
+      <div class="route-list-title">Select Qhapaq Ñan Relay Route</div>
+      <div id="route-options"></div>
+    </div>
+
+    <div class="quipu-actions">
+      <button id="btn-dispatch" class="btn-primary">Tie &amp; Dispatch</button>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="modal-panel andean-card">
+      <div class="title-crest">Qhapaq Ñan Provincial Administration</div>
+      <h1 class="main-title">Andean Quipu Relay</h1>
+      <p class="title-desc">
+        As the provincial <strong>Quipucamayoc</strong>, balance vertical-archipelago trade across the Coast, Mountain Terraces, and Highland Pastures. Knot accurate base-10 quipu cords and guide Chasqui runners past El Niño hazards!
+      </p>
+      <div class="pillar-grid">
+        <div class="pillar-box">
+          <div class="pillar-title">1. Vertical Trade</div>
+          <div class="pillar-text">Link Coastal Fish, Terrace Potatoes, and Highland Wool between Qollqa storehouses.</div>
+        </div>
+        <div class="pillar-box">
+          <div class="pillar-title">2. Base-10 Quipu</div>
+          <div class="pillar-text">Tie exact Hundreds, Tens, and Ones knots. Errors misallocate vital famine relief!</div>
+        </div>
+        <div class="pillar-box">
+          <div class="pillar-title">3. Chasqui Relays</div>
+          <div class="pillar-text">Detour around collapsed bridges &amp; mountain fog. Build streaks to unlock shortcuts!</div>
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button id="btn-start" class="btn-primary" style="min-width:210px;">Begin Relay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-overlay" class="modal-backdrop hidden">
+    <div class="modal-panel andean-card">
+      <div class="title-crest">Quipucamayoc Field Guide</div>
+      <h2 class="main-title" style="font-size:30px;">How to Administer the Andes</h2>
+      <div class="pillar-grid">
+        <div class="pillar-box">
+          <div class="pillar-title">Tap Orders</div>
+          <div class="pillar-text">Tap a pulsing Qollqa order badge on the map or bottom dock to open your Quipu Loom.</div>
+        </div>
+        <div class="pillar-box">
+          <div class="pillar-title">Knot Base-10</div>
+          <div class="pillar-text">Match the requested number using Hundreds (top), Tens (middle), and Ones (bottom).</div>
+        </div>
+        <div class="pillar-box">
+          <div class="pillar-title">Beat Hazards</div>
+          <div class="pillar-text">Avoid collapsed bridges &amp; slow mountain fog using Tambo detours or unlocked shortcuts.</div>
+        </div>
+      </div>
+      <p class="title-desc" style="font-size:13px;color:#c8d3e6;">
+        Keep all three Qollqa food reserves above 0% through Season 5 (Great Imperial Relief). Keyboard shortcuts inside the loom: <strong>Q/A</strong> (100s), <strong>W/S</strong> (10s), <strong>E/D</strong> (1s), <strong>Enter</strong> (Dispatch).
+      </p>
+      <div class="modal-btn-row">
+        <button id="btn-close-help" class="btn-primary">Return to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Overlay -->
+  <div id="end-overlay" class="modal-backdrop hidden">
+    <div class="modal-panel andean-card">
+      <div class="title-crest" id="end-crest">Provincial Report</div>
+      <h2 class="main-title" id="end-title">Famine Reached the Province</h2>
+      <p class="title-desc" id="end-desc">A Qollqa storehouse ran dry during El Niño.</p>
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <span class="stat-label">Final Score</span>
+          <span class="stat-val" id="end-score">0</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-label">Best Score</span>
+          <span class="stat-val" id="end-best">0</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-label">Quipu Accuracy</span>
+          <span class="stat-val" id="end-accuracy">100%</span>
+        </div>
+        <div class="summary-stat">
+          <span class="stat-label">Deliveries / Streak</span>
+          <span class="stat-val" id="end-deliveries">0 / 0</span>
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button id="btn-endless" class="btn-secondary hidden">Continue Endless</button>
+        <button id="btn-restart" class="btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Trade Winds of Kilwa</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --coral-dark: #2c1e16;
+      --coral-panel: rgba(34, 24, 18, 0.90);
+      --coral-card: rgba(44, 31, 22, 0.95);
+      --coral-border: #c99d5c;
+      --coral-light: #f6ead4;
+      --coral-muted: #d4c0a1;
+      --gold: #f0b94b;
+      --sea-teal: #2ba9a4;
+      --sea-deep: #135a63;
+      --good: #52c77b;
+      --warn: #e9a23b;
+      --danger: #e05a47;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #145e66;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--coral-light);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: var(--coral-panel);
+      border: 1.5px solid var(--coral-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+    }
+
+    #stats-plate {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 7px 14px;
+      flex-shrink: 0;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--coral-muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--coral-light);
+      white-space: nowrap;
+    }
+
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.good { color: var(--good); }
+    .stat-value.warn { color: var(--warn); }
+    .stat-value.danger { color: var(--danger); }
+
+    .rep-bar-wrap {
+      width: 72px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .rep-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--danger), var(--warn), var(--good));
+      transition: width 0.25s ease;
+    }
+
+    /* SEASONAL MONSOON DIAL */
+    #monsoon-plate {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 14px;
+      min-width: 260px;
+      max-width: 440px;
+      flex: 1 1 auto;
+    }
+
+    .monsoon-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .monsoon-date {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .monsoon-badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .monsoon-badge.sw { background: rgba(43, 169, 164, 0.35); color: #9ff5ec; border-color: #4bd1c9; }
+    .monsoon-badge.ne { background: rgba(240, 185, 75, 0.28); color: #ffe4a3; border-color: #f0b94b; }
+    .monsoon-badge.doldrums { background: rgba(224, 90, 71, 0.32); color: #ffc5bc; border-color: #e07b67; }
+
+    .monsoon-hint {
+      font-size: 12px;
+      color: var(--coral-muted);
+      margin-top: 2px;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .month-strip {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 2px;
+      width: 100%;
+      margin-top: 5px;
+    }
+
+    .month-pip {
+      font-size: 9px;
+      text-align: center;
+      padding: 1px 0;
+      border-radius: 3px;
+      opacity: 0.6;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .month-pip.sw { background: rgba(43, 169, 164, 0.35); color: #c7fbf6; }
+    .month-pip.ne { background: rgba(240, 185, 75, 0.3); color: #ffebc0; }
+    .month-pip.doldrums { background: rgba(224, 90, 71, 0.3); color: #ffd4cd; }
+    .month-pip.active {
+      opacity: 1;
+      border-color: #ffffff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+      transform: scale(1.08);
+    }
+
+    /* TOP RIGHT CONTROLS */
+    #controls-plate {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: rgba(255, 240, 214, 0.1);
+      color: var(--coral-light);
+      border: 1px solid rgba(201, 157, 92, 0.6);
+      border-radius: 7px;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover { background: rgba(240, 185, 75, 0.25); }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.active {
+      background: var(--gold);
+      color: var(--coral-dark);
+      border-color: #fff2cc;
+    }
+
+    /* TOAST / LOG FEED */
+    #toast-area {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(440px, calc(100vw - 32px));
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .toast {
+      background: rgba(29, 20, 15, 0.92);
+      border-left: 4px solid var(--gold);
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 13px;
+      line-height: 1.25;
+      color: var(--coral-light);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+      animation: toastIn 0.2s ease-out;
+    }
+    .toast.good { border-left-color: var(--good); }
+    .toast.warn { border-left-color: var(--warn); }
+    .toast.danger { border-left-color: var(--danger); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* BOTTOM WAREHOUSE BAR */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #warehouse-plate {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 12px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .wh-title-col {
+      display: flex;
+      flex-direction: column;
+      padding-right: 8px;
+      border-right: 1px solid rgba(201, 157, 92, 0.35);
+    }
+
+    .wh-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .wh-cap {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--coral-light);
+    }
+
+    .goods-list {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .good-chip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 245, 225, 0.08);
+      border: 1px solid rgba(201, 157, 92, 0.45);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    .good-chip.spoil-warn {
+      border-color: var(--danger);
+      background: rgba(224, 90, 71, 0.22);
+    }
+
+    .good-count {
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .good-fresh {
+      font-size: 11px;
+      color: var(--coral-muted);
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #f3c462 0%, #cf8f2c 100%);
+      color: #23160e;
+      border: 1.5px solid #ffe4a8;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      transition: filter 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .primary-btn:hover { filter: brightness(1.08); }
+    .primary-btn:active { transform: scale(0.97); }
+    .primary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .secondary-btn {
+      background: rgba(255, 240, 214, 0.12);
+      color: var(--coral-light);
+      border: 1px solid var(--coral-border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .secondary-btn:hover { background: rgba(240, 185, 75, 0.22); }
+    .secondary-btn.danger-btn {
+      border-color: var(--danger);
+      color: #ffc5bc;
+      background: rgba(224, 90, 71, 0.22);
+    }
+    .secondary-btn.good-btn {
+      border-color: var(--good);
+      color: #c8f7d8;
+      background: rgba(82, 199, 123, 0.2);
+    }
+
+    /* INSPECTOR / ACTION CARD (right-side drawer) */
+    #dhow-panel {
+      position: fixed;
+      right: 14px;
+      bottom: 82px;
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      max-height: calc(100dvh - 180px);
+      overflow-y: auto;
+      background: var(--coral-card);
+      border: 2px solid var(--coral-border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .portrait-frame {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid var(--coral-border);
+      background: #1b4d52;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .portrait-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .panel-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gold);
+      line-height: 1.15;
+    }
+
+    .panel-sub {
+      font-size: 13px;
+      color: var(--coral-muted);
+      line-height: 1.25;
+    }
+
+    .close-x {
+      background: transparent;
+      border: 1px solid rgba(201, 157, 92, 0.5);
+      color: var(--coral-light);
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .panel-section {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(201, 157, 92, 0.3);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 9px;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+    }
+
+    .btn-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 7px;
+    }
+
+    .cargo-pick-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      background: rgba(255, 245, 225, 0.08);
+      border: 1px solid rgba(201, 157, 92, 0.45);
+      border-radius: 7px;
+      color: var(--coral-light);
+      font-family: inherit;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .cargo-pick-btn.selected {
+      background: rgba(240, 185, 75, 0.25);
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .wind-callout {
+      padding: 7px 9px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .wind-callout.favorable { background: rgba(82, 199, 123, 0.22); border: 1px solid var(--good); color: #bff5d2; }
+    .wind-callout.risky { background: rgba(233, 162, 59, 0.22); border: 1px solid var(--warn); color: #ffe2b3; }
+    .wind-callout.danger { background: rgba(224, 90, 71, 0.25); border: 1px solid var(--danger); color: #ffc6be; }
+
+    /* CENTERED MODALS (Title, Dispute, Help, End) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 24, 28, 0.62);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-card {
+      background: var(--coral-card);
+      border: 2px solid var(--coral-border);
+      border-radius: 14px;
+      max-width: 540px;
+      width: 100%;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-card {
+      max-width: 560px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(42, 29, 20, 0.94) 0%, rgba(26, 20, 16, 0.95) 100%);
+    }
+
+    .game-title {
+      font-size: clamp(28px, 4.5vw, 42px);
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+    }
+
+    .game-subtitle {
+      font-size: 16px;
+      color: #a9ece7;
+      margin-top: 4px;
+      margin-bottom: 14px;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+
+    .legend-box {
+      background: rgba(255, 245, 225, 0.07);
+      border: 1px solid rgba(201, 157, 92, 0.4);
+      border-radius: 8px;
+      padding: 8px 9px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .legend-box strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .start-cta {
+      font-size: 18px;
+      padding: 12px 28px;
+      min-height: 48px;
+      margin-top: 4px;
+    }
+
+    .record-line {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--coral-muted);
+    }
+
+    .dispute-portraits {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .summary-stat {
+      background: rgba(255, 245, 225, 0.07);
+      border: 1px solid rgba(201, 157, 92, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      #stats-plate { gap: 10px; padding: 5px 10px; }
+      .stat-value { font-size: 15px; }
+      #monsoon-plate { min-width: 210px; padding: 5px 9px; }
+      .monsoon-date { font-size: 14px; }
+      .monsoon-hint { display: none; }
+      .month-pip { font-size: 8px; }
+      .icon-btn { min-width: 40px; min-height: 40px; }
+      #dhow-panel { width: 310px; bottom: 70px; }
+    }
+
+    @media (max-height: 480px) {
+      .modal-backdrop { padding: 8px; }
+      .modal-card { padding: 11px 16px; max-height: calc(100dvh - 16px); }
+      .title-card { max-width: 660px; }
+      .title-portrait-wrap { margin-bottom: 4px !important; }
+      .title-portrait-wrap .portrait-frame { width: 44px !important; height: 44px !important; }
+      .game-title { font-size: 24px; }
+      .game-subtitle { font-size: 13px; margin-top: 2px; margin-bottom: 6px; }
+      .title-desc { font-size: 12.5px !important; line-height: 1.25 !important; }
+      .legend-grid { margin: 7px 0 9px; gap: 6px; }
+      .legend-box { padding: 5px 7px; font-size: 11.5px; line-height: 1.2; }
+      .legend-box strong { font-size: 12px; }
+      .start-cta { font-size: 15px; padding: 8px 22px; min-height: 44px; margin-top: 2px; }
+      .record-line { margin-top: 5px; font-size: 11.5px; }
+    }
+
+    @media (pointer: coarse) {
+      .icon-btn, .primary-btn, .secondary-btn, .close-x {
+        min-height: 44px;
+        min-width: 44px;
+      }
+      .stat-label, .wh-title { font-size: 12px; }
+      .good-chip { font-size: 14px; padding: 5px 9px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div id="stats-plate" class="hud-plate interactive">
+        <div class="stat-item">
+          <span class="stat-label">Treasury</span>
+          <span id="stat-gold" class="stat-value gold">250g</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Reputation</span>
+          <span id="stat-rep" class="stat-value good">75</span>
+          <div class="rep-bar-wrap"><div id="stat-rep-bar" class="rep-bar-fill" style="width:75%"></div></div>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Volume</span>
+          <span id="stat-vol" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div id="monsoon-plate" class="hud-plate interactive">
+        <div class="monsoon-header">
+          <span id="monsoon-date" class="monsoon-date">Apr • Year 1</span>
+          <span id="monsoon-badge" class="monsoon-badge sw">SW Monsoon ↗</span>
+        </div>
+        <div id="monsoon-hint" class="monsoon-hint">Winds blow NE — Sail to Arabia, India &amp; China; arrivals from Sofala</div>
+        <div id="month-strip" class="month-strip"></div>
+      </div>
+
+      <div id="controls-plate" class="hud-plate interactive">
+        <button id="btn-pause" class="icon-btn" title="Pause">II</button>
+        <button id="btn-speed-1" class="icon-btn active" title="Normal Speed">1×</button>
+        <button id="btn-speed-2" class="icon-btn" title="Fast Speed">2×</button>
+        <button id="btn-help" class="icon-btn" title="Harbor Guide">?</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio">SFX</button>
+      </div>
+    </div>
+
+    <div id="toast-area"></div>
+
+    <!-- BOTTOM WAREHOUSE BAR -->
+    <div id="hud-bottom" class="hidden">
+      <div id="warehouse-plate" class="hud-plate interactive">
+        <div class="wh-title-col">
+          <span class="wh-title">Warehouse</span>
+          <span id="wh-cap" class="wh-cap">4 / 12</span>
+        </div>
+        <div id="goods-list" class="goods-list"></div>
+        <button id="btn-upgrade-wh" class="secondary-btn">Upgrade (+8 • 140g)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DHOW INSPECTOR / SCHEDULER PANEL -->
+  <div id="dhow-panel" class="interactive hidden"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop interactive">
+    <div class="modal-card title-card">
+      <div class="title-portrait-wrap" style="display:flex;justify-content:center;margin-bottom:10px;">
+        <div class="portrait-frame" style="width:76px;height:76px;border-width:2.5px;">
+          <img src="assets/sprites/harbor_master.png" alt="Harbor Master">
+        </div>
+      </div>
+      <h1 class="game-title">Trade Winds of Kilwa</h1>
+      <div class="game-subtitle">Swahili Coast Seasonal Monsoon Maritime Sim</div>
+      <p class="title-desc" style="font-size:14.5px;color:var(--coral-light);line-height:1.4;">
+        Command Kilwa's coral-stone harbor atop the fort wind vane. Time wooden dhow arrivals and departures to the Indian Ocean monsoons, store perishables wisely, and enforce fair customs duties.
+      </p>
+      <div class="legend-grid">
+        <div class="legend-box">
+          <strong style="color:#9ff5ec;">SW Monsoon ↗</strong>
+          Apr–Sep. Winds blow NE toward Arabia, India &amp; China.
+        </div>
+        <div class="legend-box">
+          <strong style="color:#ffe4a3;">NE Monsoon ↙</strong>
+          Nov–Feb. Winds blow SW from North &amp; toward Sofala.
+        </div>
+        <div class="legend-box">
+          <strong style="color:#ffc5bc;">Doldrums ⟳</strong>
+          Mar &amp; Oct. Shifting winds! Stockpile goods in port.
+        </div>
+      </div>
+      <button id="btn-start" class="primary-btn start-cta" disabled>Loading Harbor…</button>
+      <div id="title-record" class="record-line"></div>
+    </div>
+  </div>
+
+  <!-- TARIFF DISPUTE / BRIBE MODAL -->
+  <div id="dispute-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card" id="dispute-content"></div>
+  </div>
+
+  <!-- HELP / GUIDE MODAL -->
+  <div id="help-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="panel-header">
+        <div class="portrait-frame"><img src="assets/sprites/harbor_master.png" alt="Harbor Master"></div>
+        <div class="panel-title-wrap">
+          <div class="panel-title">Harbor Master's Almanac</div>
+          <div class="panel-sub">Indian Ocean Monsoon Trade Network</div>
+        </div>
+        <button id="btn-close-help" class="close-x">✕</button>
+      </div>
+      <div class="panel-section">
+        <strong style="color:#9ff5ec;">1. Read the Monsoon Winds</strong><br>
+        • <b>SW Monsoon (Apr–Sep)</b> blows <b>NE (↗)</b>: Favorable for departures to Arabia, India &amp; China, and arrivals from Sofala (South).<br>
+        • <b>NE Monsoon (Nov–Feb)</b> blows <b>SW (↙)</b>: Favorable for arrivals from Arabia, India &amp; China, and departures to Sofala (South).<br>
+        • <b>Doldrums (Mar &amp; Oct)</b>: Calm/shifting winds. Sailing risks hull damage, lost cargo, or stranding!
+      </div>
+      <div class="panel-section">
+        <strong style="color:var(--gold);">2. Manage Dhows &amp; Customs</strong><br>
+        Tap any docked or approaching dhow to negotiate customs duties (5%–22%), unload imports into the warehouse, load export cargo, and dispatch—or queue for the next favorable monsoon. Watch for captains offering bribes!
+      </div>
+      <div class="panel-section">
+        <strong style="color:#ffc5bc;">3. Warehousing &amp; Perishables</strong><br>
+        <b>Indian Spices</b> and <b>Arabian Textiles</b> degrade over time in humid port storage. Ship them on the next favorable wind before they spoil, and upgrade your warehouse for off-season stockpiling!
+      </div>
+      <div style="text-align:right;margin-top:10px;">
+        <button id="btn-close-help-2" class="primary-btn">Return to Harbor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MILESTONE / GAME OVER MODAL -->
+  <div id="end-modal" class="modal-backdrop interactive hidden">
+    <div class="modal-card" id="end-content"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

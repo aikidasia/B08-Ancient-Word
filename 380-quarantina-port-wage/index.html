@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Quarantina: Port &amp; Wage</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #efe5cf;
+      --parchment-deep: #e2d3b3;
+      --parchment-card: rgba(242, 233, 213, 0.94);
+      --ink: #2b2118;
+      --ink-muted: #5c4b3b;
+      --border: #9f8a69;
+      --crimson: #8b2e26;
+      --crimson-soft: rgba(139, 46, 38, 0.14);
+      --ochre: #9a6b28;
+      --sage: #3d5a45;
+      --slate: #3c4f59;
+      --shadow: 0 6px 24px rgba(28, 20, 14, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #c9beaa;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      user-select: none;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport diegetic UI overlay */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Ribbon HUD */
+    #hud-top {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 12px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-val.warn { color: var(--ochre); }
+    .stat-val.danger { color: var(--crimson); }
+    .stat-val.good { color: var(--sage); }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ink {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--parchment);
+      border: 1.5px solid var(--border);
+      border-radius: 3px;
+      padding: 6px 10px;
+      min-height: 36px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn-ink:hover {
+      background: var(--parchment-deep);
+      border-color: var(--ink);
+    }
+
+    .btn-ink:active {
+      transform: translateY(1px);
+    }
+
+    .btn-ink.active {
+      background: var(--ink);
+      color: var(--parchment);
+      border-color: var(--ink);
+    }
+
+    .btn-ink.crimson {
+      background: var(--crimson);
+      color: #f9f2e4;
+      border-color: #631e18;
+    }
+
+    .btn-ink.crimson:hover {
+      background: #73231d;
+    }
+
+    .btn-ink:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Main Workspace Area below top bar */
+    #hud-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+      position: relative;
+    }
+
+    /* Alert Toast Banner */
+    #event-banner {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(520px, 70vw);
+      background: rgba(43, 33, 24, 0.92);
+      color: #f6ecd7;
+      border: 1px solid #b5986b;
+      border-radius: 3px;
+      padding: 6px 14px;
+      font-size: 14px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #event-banner.visible {
+      opacity: 1;
+    }
+
+    #event-banner.plague {
+      background: rgba(105, 28, 22, 0.94);
+      border-color: #d69c84;
+    }
+
+    /* Left-Bottom Ship Manifest Card */
+    #manifest-card {
+      pointer-events: auto;
+      width: min(310px, 44vw);
+      background: var(--parchment-card);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(159, 138, 105, 0.55);
+      padding-bottom: 5px;
+      margin-bottom: 7px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 2px;
+      border: 1px solid currentColor;
+    }
+
+    .badge.clean { color: var(--sage); background: rgba(61, 90, 69, 0.1); }
+    .badge.suspect { color: var(--ochre); background: rgba(154, 107, 40, 0.12); }
+    .badge.plague { color: var(--crimson); background: var(--crimson-soft); }
+
+    .manifest-meta {
+      font-size: 13px;
+      line-height: 1.35;
+      margin-bottom: 7px;
+      color: var(--ink);
+    }
+
+    .manifest-rumor {
+      font-style: italic;
+      font-size: 13px;
+      color: var(--ink-muted);
+      background: rgba(159, 138, 105, 0.15);
+      border-left: 2.5px solid var(--border);
+      padding: 5px 8px;
+      margin-bottom: 8px;
+    }
+
+    .manifest-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* Right-Hand Magistrate's Ledger */
+    #ledger-panel {
+      pointer-events: auto;
+      width: min(320px, 34vw);
+      max-height: 100%;
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      background: var(--parchment-card);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      margin-left: auto;
+    }
+
+    .ledger-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1.5px solid var(--border);
+      background: rgba(226, 211, 179, 0.85);
+    }
+
+    .tab-btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 4px;
+      min-height: 40px;
+      border: none;
+      border-right: 1px solid rgba(159, 138, 105, 0.45);
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+    .tab-btn.active {
+      background: var(--parchment);
+      color: var(--ink);
+      box-shadow: inset 0 -2.5px 0 var(--crimson);
+    }
+
+    .ledger-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.38;
+    }
+
+    .section-heading {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+      margin: 0 0 6px 0;
+    }
+
+    .policy-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .policy-card {
+      text-align: left;
+      font-family: 'Spectral', Georgia, serif;
+      background: rgba(250, 244, 231, 0.72);
+      border: 1.5px solid var(--border);
+      border-radius: 3px;
+      padding: 7px 9px;
+      cursor: pointer;
+      color: var(--ink);
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .policy-card:hover {
+      background: #f5ebd5;
+    }
+
+    .policy-card.active {
+      border-color: var(--crimson);
+      background: rgba(139, 46, 38, 0.1);
+      box-shadow: inset 3px 0 0 var(--crimson);
+    }
+
+    .policy-name {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .policy-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .ledger-box {
+      background: rgba(159, 138, 105, 0.13);
+      border: 1px solid rgba(159, 138, 105, 0.5);
+      border-radius: 3px;
+      padding: 8px 9px;
+      margin-bottom: 9px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 2px 0;
+    }
+
+    .chart-wrap {
+      background: rgba(252, 247, 236, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 6px;
+      margin-bottom: 8px;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 3px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .chronicle-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chronicle-list li {
+      font-size: 12.5px;
+      padding-left: 8px;
+      border-left: 2px solid var(--border);
+      color: var(--ink);
+    }
+
+    .chronicle-list li.plague {
+      border-left-color: var(--crimson);
+      color: #6b1f19;
+    }
+
+    /* Fullscreen Title & End Overlays */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 26, 19, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .parchment-modal {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f3ead6 0%, #e7d9bc 100%);
+      border: 2px solid #7d6749;
+      box-shadow: 0 14px 44px rgba(18, 12, 8, 0.52), inset 0 0 0 4px rgba(159, 138, 105, 0.25);
+      border-radius: 4px;
+      padding: 22px 26px;
+      text-align: center;
+    }
+
+    .crest-img {
+      width: 78px;
+      height: 78px;
+      object-fit: contain;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 3px 6px rgba(32, 20, 12, 0.3));
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--crimson);
+      font-weight: 700;
+      margin: 0 0 4px 0;
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4.2vw, 38px);
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .modal-copy {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #3d3024;
+      margin: 0 0 14px 0;
+      text-align: left;
+    }
+
+    .modal-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .pillar {
+      background: rgba(255, 251, 240, 0.58);
+      border: 1px solid rgba(159, 138, 105, 0.65);
+      border-radius: 3px;
+      padding: 8px;
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .pillar strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .btn-primary-cta {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 11px 30px;
+      min-height: 48px;
+      background: var(--crimson);
+      color: #faf3e4;
+      border: 2px solid #591b15;
+      border-radius: 3px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(45, 16, 12, 0.35);
+      transition: background 0.14s, transform 0.08s;
+    }
+
+    .btn-primary-cta:hover {
+      background: #72231c;
+    }
+
+    .btn-primary-cta:active {
+      transform: translateY(1px);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px 0;
+      text-align: left;
+    }
+
+    /* Mobile & Compact Landscape Drawer Toggle */
+    #btn-ledger-toggle {
+      display: none;
+    }
+
+    @media (max-width: 900px), (max-height: 480px) {
+      #hud-top {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .hud-stats {
+        gap: 9px;
+      }
+      .stat-label {
+        font-size: 10px;
+      }
+      .stat-val {
+        font-size: 14px;
+      }
+      .btn-ink {
+        min-height: 36px;
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      #btn-ledger-toggle {
+        display: inline-flex;
+        align-items: center;
+      }
+      #ledger-panel {
+        width: min(300px, 46vw);
+      }
+      #ledger-panel.collapsed-mobile {
+        display: none;
+      }
+      .ledger-content {
+        padding: 6px 8px;
+        font-size: 12px;
+      }
+      .tab-btn {
+        min-height: 32px;
+        padding: 4px 2px;
+        font-size: 11.5px;
+      }
+      .section-heading {
+        font-size: 10.5px;
+        margin-bottom: 4px;
+      }
+      .policy-list {
+        gap: 4px;
+        margin-bottom: 6px;
+      }
+      .policy-card {
+        padding: 4px 7px;
+      }
+      .policy-name {
+        font-size: 12px;
+      }
+      .policy-desc {
+        display: none;
+      }
+      .ledger-box {
+        padding: 4px 7px;
+        margin-bottom: 6px;
+      }
+      .kv-row {
+        font-size: 11.5px;
+      }
+      #manifest-card {
+        width: min(270px, 46vw);
+        padding: 8px 10px;
+      }
+      .modal-pillars {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .pillar {
+        padding: 5px 6px;
+        font-size: 11px;
+        line-height: 1.2;
+      }
+      .pillar strong {
+        font-size: 11.5px;
+      }
+      .parchment-modal {
+        width: min(640px, 95vw);
+        padding: 10px 16px;
+      }
+      .crest-img {
+        width: 40px;
+        height: 40px;
+        margin-bottom: 2px;
+      }
+      .modal-title {
+        font-size: 22px;
+        margin-bottom: 4px;
+      }
+      .modal-copy {
+        font-size: 12.5px;
+        line-height: 1.32;
+        margin-bottom: 8px;
+      }
+      .btn-primary-cta {
+        font-size: 15px;
+        padding: 8px 22px;
+        min-height: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD Ribbon -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Date</span>
+          <span class="stat-val" id="stat-date">Oct 1347</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Population</span>
+          <span class="stat-val" id="stat-pop">100,000</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Infection</span>
+          <span class="stat-val" id="stat-inf">0.0%</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Treasury</span>
+          <span class="stat-val" id="stat-coin">480 Ducats</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Grain</span>
+          <span class="stat-val" id="stat-grain">6.0 mo</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Peasant Wage</span>
+          <span class="stat-val" id="stat-wage">100%</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="btn-ink" id="btn-speed-0" title="Pause">Pause</button>
+        <button class="btn-ink active" id="btn-speed-1" title="Normal Speed">1×</button>
+        <button class="btn-ink" id="btn-speed-2" title="Fast Speed">2×</button>
+        <button class="btn-ink" id="btn-mute" title="Toggle Audio">Sound: On</button>
+        <button class="btn-ink active" id="btn-ledger-toggle">Ledger</button>
+      </div>
+    </header>
+
+    <!-- Main HUD Body -->
+    <div id="hud-body" class="hidden">
+      <div id="event-banner" role="status" aria-live="polite"></div>
+
+      <!-- Inspectable Ship Manifest -->
+      <section id="manifest-card" class="hidden" aria-label="Ship Manifest">
+        <div class="card-header">
+          <h3 class="card-title" id="manifest-ship-name">Santa Maria</h3>
+          <span class="badge clean" id="manifest-badge">Merchant</span>
+        </div>
+        <div class="manifest-meta" id="manifest-meta"></div>
+        <div class="manifest-rumor" id="manifest-rumor"></div>
+        <div class="manifest-actions" id="manifest-actions"></div>
+      </section>
+
+      <!-- Magistrate's Ledger Panel -->
+      <aside id="ledger-panel" aria-label="Magistrate Ledger">
+        <div class="ledger-tabs">
+          <button class="tab-btn active" data-tab="port">Port Decree</button>
+          <button class="tab-btn" data-tab="wage">Wage Ledger</button>
+          <button class="tab-btn" data-tab="graph">Atlas Graph</button>
+        </div>
+
+        <div class="ledger-content" id="tab-port">
+          <h4 class="section-heading">Standing Quarantine Window</h4>
+          <div class="policy-list">
+            <button class="policy-card active" data-policy="open">
+              <div class="policy-name"><span>Open Port</span><span>0 Days</span></div>
+              <div class="policy-desc">Full tariffs &amp; rapid grain. High contagion risk from eastern routes.</div>
+            </button>
+            <button class="policy-card" data-policy="inspect14">
+              <div class="policy-name"><span>14-Day Inspection</span><span>14 Days</span></div>
+              <div class="policy-desc">70% tariff yield. Cuts shipboard contagion by ~55%.</div>
+            </button>
+            <button class="policy-card" data-policy="quarantina40">
+              <div class="policy-name"><span>40-Day Quarantina</span><span>40 Days</span></div>
+              <div class="policy-desc">35% tariff yield. Blocks ~90% of ship plague, but provokes smugglers.</div>
+            </button>
+          </div>
+
+          <div class="ledger-box">
+            <div class="kv-row"><span>Ships in Lazzaretto Hold:</span><strong id="kv-held">0</strong></div>
+            <div class="kv-row"><span>Active Smuggler Threat:</span><strong id="kv-smugglers">Low</strong></div>
+          </div>
+
+          <button class="btn-ink crimson" id="btn-emergency-grain" style="width:100%;">
+            Emergency Grain Import (−120 Ducats)
+          </button>
+        </div>
+
+        <div class="ledger-content hidden" id="tab-wage">
+          <h4 class="section-heading">Post-Epidemic Labor Shift</h4>
+          <div class="ledger-box">
+            <div class="kv-row"><span>Surviving Labor Pool:</span><strong id="kv-labor">100%</strong></div>
+            <div class="kv-row"><span>Market Wage Demand:</span><strong id="kv-wage-demand">100%</strong></div>
+            <div class="kv-row"><span>Monthly Estate Payroll:</span><strong id="kv-payroll">30 Ducats</strong></div>
+            <div class="kv-row"><span>Local Harvest Output:</span><strong id="kv-harvest">1.00 mo/mo</strong></div>
+          </div>
+
+          <h4 class="section-heading">Estate Labor Charter</h4>
+          <div class="policy-list">
+            <button class="policy-card active" data-labor="feudal">
+              <div class="policy-name"><span>Enforce Feudal Dues</span><span>Low Coin</span></div>
+              <div class="policy-desc">Traditional unpaid labor. When workers grow scarce, peasants flee estates and harvests collapse.</div>
+            </button>
+            <button class="policy-card" data-labor="mixed">
+              <div class="policy-name"><span>Mixed Charter</span><span>Moderate</span></div>
+              <div class="policy-desc">Partial coin stipends reduce flight while easing treasury strain.</div>
+            </button>
+            <button class="policy-card" data-labor="wages">
+              <div class="policy-name"><span>Cash Wage Charter</span><span>High Coin</span></div>
+              <div class="policy-desc">Pay market cash wages to scarce farmhands &amp; artisans, securing full harvests and civic calm.</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="ledger-content hidden" id="tab-graph">
+          <h4 class="section-heading">Demographic &amp; Wage Atlas (1347–1351)</h4>
+          <div class="chart-wrap">
+            <svg id="atlas-chart" viewBox="0 0 280 120" width="100%" height="118" aria-label="Population and Wage Graph"></svg>
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background:#3c4f59;"></i>Population (k)</span>
+              <span><i class="legend-dot" style="background:#8b2e26;"></i>Peasant Wage (%)</span>
+              <span><i class="legend-dot" style="background:#9a6b28;"></i>Treasury</span>
+            </div>
+          </div>
+
+          <h4 class="section-heading">Magistrate Chronicle</h4>
+          <ul class="chronicle-list" id="chronicle-list"></ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="parchment-modal">
+      <img class="crest-img" src="assets/sprites/port_crest_venice.png" alt="Venetian Port Magistrate Seal">
+      <p class="modal-subtitle">Venice • 1347–1351</p>
+      <h1 class="modal-title">Quarantina: Port &amp; Wage</h1>
+      <p class="modal-copy">
+        As Venetian Port Health Magistrate, track the Black Death moving along maritime grain and silk routes from the Black Sea. Balance 40-day ship quarantines against commerce and famine, intercept illicit smugglers, and adapt estate budgets as scarce farmhands demand cash wages over feudal dues.
+      </p>
+      <div class="modal-pillars">
+        <div class="pillar">
+          <strong>Inspect &amp; Quarantine</strong>
+          Tap incoming ships to read manifests or set standing 14-day and 40-day <em>Quarantina</em> decrees.
+        </div>
+        <div class="pillar">
+          <strong>Intercept Smugglers</strong>
+          Dark lateen boats sneak past checkpoints. Tap them before they land hidden contagion.
+        </div>
+        <div class="pillar">
+          <strong>Shift to Cash Wages</strong>
+          As population falls, transition estates from feudal dues to cash wages to keep harvests flowing.
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary-cta" disabled>Loading Atlas…</button>
+    </div>
+  </div>
+
+  <!-- End of Campaign Overlay -->
+  <div id="gameover-overlay" class="modal-backdrop hidden">
+    <div class="parchment-modal">
+      <img class="crest-img" src="assets/sprites/port_crest_venice.png" alt="Venetian Port Magistrate Seal">
+      <p class="modal-subtitle" id="end-subtitle">Chronicle Concluded</p>
+      <h2 class="modal-title" id="end-title">Venice Endures (1351)</h2>
+      <p class="modal-copy" id="end-desc"></p>
+      <div class="summary-grid" id="end-summary"></div>
+      <button id="btn-restart" class="btn-primary-cta">Begin New Ledger (1347)</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
