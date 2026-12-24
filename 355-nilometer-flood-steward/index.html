@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Nilometer: Flood Steward</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="hud-root" aria-live="polite">
+    <!-- Top Resource & Season Bar -->
+    <header id="top-bar" class="papyrus-panel hidden">
+      <div class="season-dial-wrap">
+        <div id="season-dial" class="season-dial" title="Egyptian Agricultural Cycle">
+          <div id="season-dial-needle" class="season-dial-needle"></div>
+          <span class="dial-seg dial-akhet" data-season="akhet">Akhet</span>
+          <span class="dial-seg dial-peret" data-season="peret">Peret</span>
+          <span class="dial-seg dial-shemu" data-season="shemu">Shemu</span>
+        </div>
+        <div class="year-block">
+          <div id="hud-year" class="year-label">Year 1 / 7</div>
+          <div id="hud-season-sub" class="season-sub">Akhet • Inundation</div>
+        </div>
+      </div>
+
+      <div class="resources-strip">
+        <div class="stat-pill" title="Grain Reserves / Granary Capacity">
+          <span class="stat-icon" aria-hidden="true">🌾</span>
+          <div class="stat-info">
+            <span class="stat-name">Grain</span>
+            <span id="stat-grain" class="stat-val">140 / 260</span>
+          </div>
+        </div>
+        <div class="stat-pill" title="Worker Loyalty &amp; Morale">
+          <span class="stat-icon" aria-hidden="true">🏺</span>
+          <div class="stat-info">
+            <span class="stat-name">Loyalty</span>
+            <span id="stat-loyalty" class="stat-val">78%</span>
+          </div>
+        </div>
+        <div class="stat-pill" title="Irrigation Dike Integrity">
+          <span class="stat-icon" aria-hidden="true">🧱</span>
+          <div class="stat-info">
+            <span class="stat-name">Dikes</span>
+            <span id="stat-dikes" class="stat-val">85%</span>
+          </div>
+        </div>
+        <div class="stat-pill" title="Pharaoh's Royal Favor">
+          <span class="stat-icon" aria-hidden="true">☀️</span>
+          <div class="stat-info">
+            <span class="stat-name">Favor</span>
+            <span id="stat-favor" class="stat-val">75%</span>
+          </div>
+        </div>
+        <div class="stat-pill stat-score-pill" title="Stewardship Score">
+          <span class="stat-icon" aria-hidden="true">📜</span>
+          <div class="stat-info">
+            <span class="stat-name">Score</span>
+            <span id="stat-score" class="stat-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-help" class="icon-btn" type="button" title="Vizier's Decree (How to Play)" aria-label="How to Play">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main HUD Middle Area (Left Nilometer + Center Map Pass-through + Right Control Scroll) -->
+    <div id="hud-middle" class="hidden">
+      <!-- Left Stone Nilometer & Vizier Panel -->
+      <aside id="nilometer-panel" class="papyrus-panel">
+        <div class="panel-heading">Nilometer</div>
+        <div class="nilometer-gauge-wrap">
+          <div class="nilometer-pillar-box">
+            <div class="nilometer-water-track">
+              <div class="zone-band zone-deluge" title="19–22 cubits: Deluge Risk"></div>
+              <div class="zone-band zone-ideal" title="14–18 cubits: Ideal Kemet"></div>
+              <div class="zone-band zone-drought" title="10–13 cubits: Drought Risk"></div>
+              <div id="nilometer-water-fill" class="nilometer-water-fill">
+                <div class="water-crest"></div>
+              </div>
+            </div>
+            <img src="assets/sprites/nilometer.png" alt="Stone Nilometer" class="nilometer-img">
+            <div class="cubit-ticks" aria-hidden="true">
+              <span>22</span>
+              <span>19</span>
+              <span>16</span>
+              <span>13</span>
+              <span>10</span>
+            </div>
+          </div>
+          <div class="nilometer-readout">
+            <div id="nilometer-cubits" class="cubit-number">16.5 <small>cubits</small></div>
+            <div id="nilometer-status" class="cubit-badge badge-ideal">Ideal Flood</div>
+          </div>
+        </div>
+
+        <div class="vizier-card">
+          <img src="assets/sprites/vizier.png" alt="Royal Vizier" class="vizier-portrait">
+          <p id="vizier-tip" class="vizier-tip">Open sluices to flood the basins with fertile black silt.</p>
+        </div>
+      </aside>
+
+      <!-- Center Toast / Chronicle Banner -->
+      <div id="center-column">
+        <div id="chronicle-toast" class="chronicle-toast hidden"></div>
+      </div>
+
+      <!-- Right Context-Sensitive Action Scroll -->
+      <aside id="action-panel" class="papyrus-panel">
+        <div class="action-header">
+          <div id="action-title" class="panel-heading">Akhet • Flood Control</div>
+          <div id="workers-badge" class="workers-badge">Farmers: 6 / 6</div>
+        </div>
+        <div id="action-body" class="action-body"></div>
+        <div class="action-footer">
+          <button id="btn-advance" class="primary-cta" type="button">
+            Advance to Peret →
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Title Screen Overlay (over live animated Nile Valley) -->
+    <section id="title-overlay" class="modal-backdrop">
+      <div class="title-card papyrus-panel">
+        <div class="title-art-col">
+          <img src="assets/sprites/vizier.png" alt="Royal Vizier" class="title-vizier">
+        </div>
+        <div class="title-copy-col">
+          <div class="kicker">Ancient Egypt • Seasonal Hydrology</div>
+          <h1 class="game-title">Nilometer:<br>Flood Steward</h1>
+          <p class="title-desc">
+            Read the sacred stone Nilometer across <strong>Akhet</strong> (Flooding),
+            <strong>Peret</strong> (Planting), and <strong>Shemu</strong> (Harvest).
+            Balance sluices, dikes, and royal granaries to guide Egypt through a looming seven-year drought cycle.
+          </p>
+          <div id="title-highscore" class="highscore-line hidden">Best Stewardship: 0</div>
+          <div class="title-buttons">
+            <button id="btn-start" class="primary-cta" type="button">Begin Stewardship</button>
+            <button id="btn-title-help" class="secondary-cta" type="button">Vizier's Decree</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-Screen How to Play / Vizier's Decree Modal -->
+    <section id="help-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-heading">
+      <div class="modal-card papyrus-panel help-card">
+        <div class="modal-header">
+          <h2 id="help-heading">Vizier's Decree — How to Steward the Nile</h2>
+          <button id="btn-help-close" class="icon-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="help-grid">
+          <div class="help-box">
+            <h3>1. Akhet (Flooding)</h3>
+            <p>Read the <strong>Nilometer</strong> (10–22 cubits). Toggle <strong>Basin Sluices</strong> on the map or scroll to fill fields with fertile black silt (<em>Kemet</em>).</p>
+            <ul>
+              <li><strong>&lt;14 cubits (Drought):</strong> Focus water on 2 basins &amp; dredge canals.</li>
+              <li><strong>14–18 cubits (Ideal):</strong> Open all basins safely!</li>
+              <li><strong>&gt;19 cubits (Deluge):</strong> Open the <strong>Emergency Spillway</strong> or dikes wash out!</li>
+            </ul>
+            <p class="help-note">Assign idle farmers to <strong>Public Works</strong> while fields are flooded.</p>
+          </div>
+          <div class="help-box">
+            <h3>2. Peret (Planting)</h3>
+            <p>Waters recede, leaving dark silt. Assign your <strong>Farmers</strong> to the most fertile basins to maximize grain yield. Watch for Locust Swarms &amp; Caravans!</p>
+            <h3>3. Shemu (Harvest)</h3>
+            <p>Harvest crops into the Royal Granary, pay <strong>Royal Tribute</strong>, set <strong>Populace Rations</strong>, and host a <strong>Banquet of Hathor</strong> if Loyalty dips.</p>
+            <p class="help-note"><strong>Goal:</strong> Stockpile grain in abundant years to survive the 7-year cycle without famine, dike collapse, or losing Pharaoh's Favor.</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-help-ok" class="primary-cta" type="button">Understood, Vizier</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seasonal Event Decree Modal -->
+    <section id="event-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="event-heading">
+      <div class="modal-card papyrus-panel event-card">
+        <div class="event-kicker" id="event-kicker">Royal Messenger</div>
+        <h2 id="event-heading">Event Title</h2>
+        <p id="event-desc" class="event-desc"></p>
+        <div id="event-choices" class="event-choices"></div>
+      </div>
+    </section>
+
+    <!-- Victory / Game Over Modal -->
+    <section id="end-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="end-heading">
+      <div class="modal-card papyrus-panel end-card">
+        <div id="end-kicker" class="event-kicker">Dynasty Chronicle</div>
+        <h2 id="end-heading">Stewardship Complete</h2>
+        <p id="end-summary" class="event-desc"></p>
+        <div id="end-stats" class="end-stats-grid"></div>
+        <div class="end-buttons">
+          <button id="btn-endless" class="primary-cta hidden" type="button">Continue Endless Dynasty</button>
+          <button id="btn-restart" class="secondary-cta" type="button">New 7-Year Dynasty</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

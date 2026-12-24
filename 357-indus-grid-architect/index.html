@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Indus Grid Architect</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- Diegetic Harappan Urban Planner HUD Overlay -->
+  <div id="hud-overlay" class="hud-root hidden" aria-label="Game HUD">
+    <!-- Top Stats Bar -->
+    <header class="hud-top-bar">
+      <div class="stat-cluster">
+        <div class="stat-pill" id="stat-health" title="City Health — drops when wards flood during monsoons">
+          <span class="stat-icon">♥</span>
+          <div class="stat-body">
+            <span class="stat-label">City Health</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-bar-fill health-fill" id="bar-health" style="width: 85%"></div>
+            </div>
+          </div>
+          <span class="stat-val" id="val-health">85%</span>
+        </div>
+
+        <div class="stat-pill" id="stat-prosperity" title="Trade Prosperity — earn 1,000 from stamped trade barges">
+          <span class="stat-icon">⚖</span>
+          <div class="stat-body">
+            <span class="stat-label">Prosperity</span>
+            <div class="stat-bar-wrap">
+              <div class="stat-bar-fill trade-fill" id="bar-prosperity" style="width: 0%"></div>
+            </div>
+          </div>
+          <span class="stat-val" id="val-prosperity">0/1000</span>
+        </div>
+
+        <div class="stat-pill compact" id="stat-bricks" title="Standardized 1:2:4 Fired Bricks">
+          <span class="stat-icon">🧱</span>
+          <div class="stat-body">
+            <span class="stat-label">Bricks</span>
+            <span class="stat-val" id="val-bricks">180</span>
+          </div>
+        </div>
+
+        <div class="stat-pill compact" id="stat-pop" title="Citizens housed in residential blocks">
+          <span class="stat-icon">🏛</span>
+          <div class="stat-body">
+            <span class="stat-label">Citizens</span>
+            <span class="stat-val" id="val-pop">40</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="season-cluster">
+        <div class="season-pill" id="pill-season">
+          <span class="season-dot" id="season-dot"></span>
+          <div class="season-info">
+            <span class="season-name" id="val-season">Dry Season · Cycle 1</span>
+            <span class="season-sub" id="val-monsoon-timer">Monsoon in 35s</span>
+          </div>
+        </div>
+
+        <div class="standards-pill" id="pill-standards" title="1:2:4 Brick Ratio &amp; Standard Stone Weights">
+          <span class="std-badge" id="val-brick-ratio">1:2:4</span>
+          <span class="std-weight" id="val-weight-tier">Wt Tier I</span>
+        </div>
+
+        <div class="utility-btns">
+          <button type="button" class="util-btn" id="btn-contour" title="Toggle Contour Elevation Overlay (C)">
+            <span class="util-ico">⛰</span><span class="util-txt">Contour</span>
+          </button>
+          <button type="button" class="util-btn icon-only" id="btn-pause" title="Pause / Resume (Space)">⏸</button>
+          <button type="button" class="util-btn icon-only" id="btn-mute" title="Toggle Audio (M)">🔊</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contextual Toast / Trade Bid Banner -->
+    <div id="event-banner" class="event-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Right-side Copper Leveling Rod Inspector Card -->
+    <aside id="inspector-card" class="inspector-card hidden">
+      <div class="inspector-head">
+        <span class="inspector-title" id="insp-title">Tile (0, 0)</span>
+        <span class="inspector-elev" id="insp-elev">Elev 2</span>
+      </div>
+      <div class="inspector-rows" id="insp-rows"></div>
+    </aside>
+
+    <!-- Bottom Harappan Planner Toolkit -->
+    <nav class="hud-toolbar" aria-label="Civic Building Tools">
+      <div class="tool-scroll" id="tool-bar">
+        <button type="button" class="tool-btn active" data-tool="residential" title="Residential Block (1) — Houses citizens, needs Well &amp; Drain">
+          <span class="tool-key">1</span>
+          <span class="tool-name">House</span>
+          <span class="tool-cost">30🧱</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="well" title="Brick Well (2) — Clean water within 2 tiles">
+          <span class="tool-key">2</span>
+          <span class="tool-name">Well</span>
+          <span class="tool-cost">40🧱</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="drain" title="Covered Brick Drain (3) — Gravity flow from high to low toward canal">
+          <span class="tool-key">3</span>
+          <span class="tool-name">Drain</span>
+          <span class="tool-cost">15🧱</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="granary" title="Citadel Granary (4) — High-ground resilience &amp; +25% trade value">
+          <span class="tool-key">4</span>
+          <span class="tool-name">Granary</span>
+          <span class="tool-cost">75🧱</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="dredge" title="Canal Dredge &amp; Embankment Wall (5) — Clear canal silt or fortify bank">
+          <span class="tool-key">5</span>
+          <span class="tool-name">Dredge</span>
+          <span class="tool-cost">20🧱</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="rod" title="Copper Leveling Rod (6) — Inspect tile elevation &amp; slope flow">
+          <span class="tool-key">6</span>
+          <span class="tool-name">Level Rod</span>
+          <span class="tool-cost">Inspect</span>
+        </button>
+        <button type="button" class="tool-btn" data-tool="seal" title="Surveyor Seal &amp; Weights (7) — Stamp trade barges or upgrade weight tier">
+          <span class="tool-key">7</span>
+          <span class="tool-name">Seal &amp; Wt</span>
+          <span class="tool-cost" id="seal-cost-label">45🧱</span>
+        </button>
+        <button type="button" class="tool-btn danger" data-tool="demolish" title="Demolish (8) — Clear structure (50% refund)">
+          <span class="tool-key">8</span>
+          <span class="tool-name">Clear</span>
+          <span class="tool-cost">50%↩</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Title / Start Overlay over Live Animated Harappan City -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="title-card">
+      <div class="title-top">
+        <img class="planner-portrait" src="assets/sprites/planner.png" alt="Harappan Urban Planner">
+        <div class="title-copy">
+          <span class="title-eyebrow">Harappan Civic-Infrastructure Planner</span>
+          <h1 class="game-title">Indus Grid Architect</h1>
+          <p class="title-desc">
+            Design a flood-proof brick metropolis with right-angle avenues, elevated citadel granaries,
+            gravity-fed street drains, and standardized <strong>1:2:4</strong> bricks &amp; stone weights.
+          </p>
+        </div>
+      </div>
+
+      <div class="quick-guide">
+        <div class="guide-item">
+          <strong>1. Drain Downhill</strong>
+          <span>Link houses via Covered Drains from high ground (E3→E1) into the outer E0 canal.</span>
+        </div>
+        <div class="guide-item">
+          <strong>2. Dredge &amp; Trade</strong>
+          <span>Dredge silted canals so barges glide smoothly; stamp weights to outbid rivals.</span>
+        </div>
+        <div class="guide-item">
+          <strong>3. Survive Monsoons</strong>
+          <span>Toggle Contours (C) &amp; use the Copper Leveling Rod to stop lower wards flooding.</span>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button type="button" class="primary-cta" id="btn-start" disabled>Loading City…</button>
+        <span class="controls-hint" id="controls-hint">Click tile to build · Drag or WASD to pan · Scroll to zoom</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Game Over Modal -->
+  <div id="end-overlay" class="modal-backdrop hidden">
+    <div class="end-card">
+      <img class="end-seal" src="assets/sprites/seal_stamp.png" alt="Harappan Seal">
+      <h2 class="end-title" id="end-title">Great City Established!</h2>
+      <p class="end-subtitle" id="end-subtitle">Your gravity-fed drains and standardized weights made this Harappan city a beacon of Indus trade.</p>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="end-actions">
+        <button type="button" class="primary-cta" id="btn-continue" style="display:none">Continue Endless</button>
+        <button type="button" class="secondary-cta" id="btn-restart">Plan New City</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

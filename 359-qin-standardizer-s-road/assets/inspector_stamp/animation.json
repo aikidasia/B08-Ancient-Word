@@ -1,0 +1,70 @@
+{
+  "anims": [
+    {
+      "key": "inspector_stamp",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "inspector_stamp__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "inspector_stamp__f010",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    23,
+    55,
+    105,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.7167
+  ]
+}

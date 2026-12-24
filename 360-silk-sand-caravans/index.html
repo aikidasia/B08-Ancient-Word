@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Silk &amp; Sand Caravans</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6ebd4;
+      --parchment-deep: #ead5ad;
+      --ink: #332011;
+      --ink-muted: #64472c;
+      --gold: #c98f2c;
+      --gold-bright: #e9b949;
+      --turquoise: #1d8a8c;
+      --turquoise-dark: #135d61;
+      --crimson: #a8322d;
+      --emerald: #2c7a4b;
+      --shadow-plate: rgba(34, 20, 10, 0.84);
+      --border-ornate: #b88940;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #23170d;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud-top.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hud-ribbon {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      background: linear-gradient(180deg, rgba(44, 27, 14, 0.92), rgba(29, 17, 9, 0.94));
+      border: 2px solid var(--border-ornate);
+      border-radius: 12px;
+      padding: 7px 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 150, 0.25);
+      color: #fdf4e1;
+      max-width: calc(100vw - 120px);
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 60px;
+    }
+
+    .hud-stat .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #d8bc86;
+      font-weight: 700;
+    }
+
+    .hud-stat .value {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff8e7;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    .hud-stat.warn .value { color: #ffba49; }
+    .hud-stat.danger .value { color: #ff6b63; }
+    .hud-stat.accent .value { color: #5ce1d6; }
+
+    .hud-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(216, 188, 134, 0.28);
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border-ornate);
+      background: linear-gradient(180deg, #3c2514, #26160b);
+      color: #fdf4e1;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: linear-gradient(180deg, #4e311a, #331e10); }
+    .icon-btn:active { transform: scale(0.96); }
+
+    /* Bottom Action / Route Dispatch Dock */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud-bottom.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(247, 236, 212, 0.96), rgba(232, 211, 171, 0.97));
+      border: 2px solid #966a2e;
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(24, 13, 5, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      color: var(--ink);
+    }
+
+    .city-dock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .city-dock-info h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.15;
+      color: #2b180b;
+    }
+
+    .city-dock-info p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .route-dock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .route-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 13px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 2px solid #8c622b;
+      background: linear-gradient(180deg, #fff8e8, #eedbb6);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .route-chip:hover {
+      border-color: var(--turquoise);
+      box-shadow: 0 0 0 2px rgba(29, 138, 140, 0.25);
+    }
+
+    .route-chip.selected {
+      border-color: var(--turquoise-dark);
+      background: linear-gradient(180deg, #dff5f2, #bfe5e1);
+    }
+
+    .route-chip .r-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1f1208;
+    }
+
+    .route-chip .r-meta {
+      font-size: 12px;
+      color: #5b4024;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 2px solid #f0c975;
+      background: linear-gradient(180deg, #1f9395, #126164);
+      color: #fffaf0;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(10, 45, 47, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-gold {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid #7d4e15;
+      background: linear-gradient(180deg, #e7b54a, #c28320);
+      color: #241305;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(60, 34, 8, 0.25);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-gold:active { transform: scale(0.97); }
+    .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-secondary {
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid #8f6b3a;
+      background: linear-gradient(180deg, #fdf5e4, #e7d1a8);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { filter: brightness(1.03); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Toast banner */
+    #toast-banner {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(34, 20, 10, 0.94);
+      border: 2px solid var(--gold-bright);
+      color: #fff6e0;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      z-index: 20;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Fullscreen Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 6, 0.58);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 25;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .parchment-modal {
+      width: min(880px, 96vw);
+      max-height: min(92dvh, 700px);
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #faf0da, #ebd7b0);
+      border: 3px solid #8f6023;
+      border-radius: 18px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 245, 220, 0.55);
+      overflow: hidden;
+      color: var(--ink);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      background: linear-gradient(180deg, #3b2412, #26160a);
+      color: #fdf4e1;
+      border-bottom: 2px solid var(--gold);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+    }
+
+    .modal-header .subtitle {
+      font-size: 13px;
+      color: #dfc38c;
+      margin-top: 1px;
+    }
+
+    .modal-body {
+      padding: 12px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-footer {
+      padding: 10px 18px;
+      background: rgba(164, 120, 56, 0.16);
+      border-top: 1px solid rgba(143, 96, 35, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at center, rgba(28, 16, 7, 0.25), rgba(16, 9, 4, 0.58));
+      pointer-events: auto;
+    }
+
+    #title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(680px, 95vw);
+      background: linear-gradient(180deg, rgba(250, 240, 216, 0.96), rgba(233, 211, 169, 0.96));
+      border: 3px solid #9c6a25;
+      border-radius: 20px;
+      padding: 22px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(255, 250, 236, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .title-portrait {
+      width: 112px;
+      height: 112px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 6px 10px rgba(34, 18, 6, 0.35));
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--turquoise-dark);
+      margin-bottom: 4px;
+    }
+
+    .title-card h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 42px);
+      line-height: 1.05;
+      color: #2c1708;
+    }
+
+    .title-lead {
+      margin: 6px 0 0;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #4f351d;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .pillar {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(148, 104, 42, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .pillar strong {
+      display: block;
+      font-size: 14px;
+      color: var(--turquoise-dark);
+      margin-bottom: 3px;
+    }
+
+    .pillar span {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #4b331b;
+    }
+
+    .title-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Bazaar Goods Grid */
+    .bazaar-top-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(255, 250, 238, 0.78);
+      border: 1px solid rgba(143, 96, 35, 0.4);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .supply-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .boom-banner {
+      background: linear-gradient(90deg, #fff2c6, #fde293);
+      border: 2px solid #c9861e;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #5c3405;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .goods-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .good-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 251, 241, 0.88);
+      border: 2px solid rgba(152, 109, 49, 0.45);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .good-card.boom {
+      border-color: #d6931e;
+      background: linear-gradient(180deg, #fff9e3, #fcedbd);
+      box-shadow: 0 0 0 2px rgba(214, 147, 30, 0.2);
+    }
+
+    .good-medallion {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 3px 5px rgba(45, 25, 8, 0.25));
+    }
+
+    .good-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .good-title-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .good-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #2b180a;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tag.cheap { background: #d5f0de; color: #195d34; }
+    .tag.high { background: #fde2d2; color: #8c2c1a; }
+    .tag.boom { background: #f8c64e; color: #472500; }
+    .tag.culture { background: #d3efef; color: #0f5b5e; }
+
+    .good-meta {
+      font-size: 12.5px;
+      color: #5b4024;
+      margin-top: 1px;
+      line-height: 1.3;
+    }
+
+    .good-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .good-qty-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .qty-btn {
+      min-width: 34px;
+      min-height: 34px;
+      border-radius: 8px;
+      border: 1.5px solid #8a5e25;
+      background: linear-gradient(180deg, #fff8ea, #ebd5aa);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qty-btn:hover:not(:disabled) { background: #f7e6c4; }
+    .qty-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .qty-count {
+      min-width: 22px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Route Preview Modal */
+    .route-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-tile {
+      background: rgba(255, 250, 238, 0.85);
+      border: 1.5px solid rgba(145, 102, 42, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-tile .k {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #6b4b29;
+      font-weight: 700;
+    }
+
+    .stat-tile .v {
+      font-size: 20px;
+      font-weight: 700;
+      color: #271508;
+      margin-top: 2px;
+    }
+
+    .guide-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: linear-gradient(180deg, #e5f4f2, #d1ebe8);
+      border: 2px solid var(--turquoise);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .warning-box {
+      background: #fde8e2;
+      border: 2px solid var(--crimson);
+      color: #6f1d18;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    /* Event & Cultural Diffusion Modal */
+    .event-layout {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .event-portrait {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .event-copy {
+      font-size: 16px;
+      line-height: 1.5;
+      color: #311d0d;
+      margin: 0;
+    }
+
+    .event-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid #8c6026;
+      background: linear-gradient(180deg, #fff9ec, #eedab5);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--turquoise);
+      background: linear-gradient(180deg, #ffffff, #f6e7c8);
+    }
+
+    .choice-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .choice-btn strong { font-size: 16px; display: block; }
+    .choice-btn span { font-size: 13px; color: #5b4024; }
+
+    /* Travel Progress Banner (anchored at bottom clear of map cities) */
+    #travel-banner {
+      align-self: center;
+      margin-top: auto;
+      margin-bottom: 6px;
+      background: rgba(34, 20, 10, 0.92);
+      border: 2px solid var(--gold-bright);
+      color: #fff6e0;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    #travel-banner.visible { display: block; }
+
+    /* Responsive adjustments for editor pane (~820px) & phone landscape (844x390) */
+    @media (max-width: 860px) {
+      .goods-grid { grid-template-columns: 1fr; }
+      .route-preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .title-pillars { grid-template-columns: 1fr; }
+      .hud-ribbon { padding: 6px 10px; gap: 6px 10px; }
+      .hud-stat .value { font-size: 15px; }
+      .hud-stat .label { font-size: 10px; }
+    }
+
+    @media (max-height: 460px) {
+      .title-card { padding: 14px 18px; gap: 10px; }
+      .title-portrait { width: 72px; height: 72px; }
+      .title-pillars { display: none; }
+      .modal-header { padding: 10px 16px; }
+      .modal-body { padding: 10px 16px; gap: 10px; }
+      .dock-panel { padding: 7px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-ribbon interactive" id="hud-stats">
+        <div class="hud-stat">
+          <span class="label">Gold</span>
+          <span class="value" id="stat-gold">240g</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat" id="stat-water-wrap">
+          <span class="label">Water</span>
+          <span class="value" id="stat-water">20 / 24</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat" id="stat-load-wrap">
+          <span class="label">Cargo Load</span>
+          <span class="value" id="stat-load">0 / 16 (4 Camels)</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="label">Day</span>
+          <span class="value" id="stat-day">Day 1</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat accent">
+          <span class="label">Culture</span>
+          <span class="value" id="stat-culture">0 pts</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="label">Current Hub</span>
+          <span class="value" id="stat-city">Chang'an</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound">Sound: On</button>
+      </div>
+    </div>
+
+    <!-- Mid-travel indicator -->
+    <div id="travel-banner">Caravan marching across the desert...</div>
+
+    <!-- Bottom Dispatch Dock -->
+    <div id="hud-bottom" class="hidden">
+      <div class="dock-panel city-dock">
+        <div class="city-dock-info">
+          <h3 id="dock-city-name">Chang'an</h3>
+          <p id="dock-city-desc">Han Imperial Capital — Silk &amp; Paper Hub</p>
+        </div>
+        <button class="btn-gold" id="btn-open-bazaar">Open Bazaar</button>
+      </div>
+
+      <div class="dock-panel route-dock" id="dock-routes">
+        <!-- Populated dynamically with next route buttons -->
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-hero">
+        <img class="title-portrait" src="assets/sprites/caravan_master.png" alt="Caravan Master">
+        <div>
+          <div class="title-kicker">Han Dynasty Silk Road Expedition</div>
+          <h1>Silk &amp; Sand Caravans</h1>
+          <p class="title-lead">
+            Lead your camel caravan from <strong>Chang'an</strong> across the Taklamakan oasis ring to
+            <strong>Samarkand</strong> and <strong>Antioch</strong>. Balance water, camel load, desert hazards,
+            and regional prices to build the richest Merchant Guild.
+          </p>
+        </div>
+      </div>
+      <div class="title-pillars">
+        <div class="pillar">
+          <strong>Choose Your Oasis Route</strong>
+          <span>Fork north via Turpan or south via Khotan around the Taklamakan Desert, hiring oasis guides to cut bandit and storm risk.</span>
+        </div>
+        <div class="pillar">
+          <strong>Trade Regional Spreads</strong>
+          <span>Buy silk, paper, tea, and compasses cheap in the East; trade horses and blown glass along western bazaars.</span>
+        </div>
+        <div class="pillar">
+          <strong>Spread Cultural Diffusion</strong>
+          <span>Delivering Paper and Compasses to western hubs unlocks scholarship bonuses and boosts Guild Wealth.</span>
+        </div>
+      </div>
+      <div class="title-actions">
+        <span style="font-size:13px;color:#5c4023;font-weight:700;">Tap or click cities and buttons to trade &amp; dispatch.</span>
+        <button class="btn-primary" id="btn-start-game">Begin Expedition in Chang'an</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Modal (Bazaar, Route Dispatch, Event, Victory/Game Over) -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="parchment-modal" id="modal-box"></div>
+  </div>
+
+  <!-- Preload medallion icons for instantaneous Bazaar display -->
+  <div aria-hidden="true" style="position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;overflow:hidden;">
+    <img src="assets/sprites/medallion_silk.png" alt="">
+    <img src="assets/sprites/medallion_paper.png" alt="">
+    <img src="assets/sprites/medallion_horses.png" alt="">
+    <img src="assets/sprites/medallion_glass.png" alt="">
+    <img src="assets/sprites/medallion_spices.png" alt="">
+    <img src="assets/sprites/medallion_compass.png" alt="">
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "inspector_stamp": {
+    "files": [
+      {
+        "type": "image",
+        "key": "inspector_stamp__f000",
+        "url": "assets/inspector_stamp/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f001",
+        "url": "assets/inspector_stamp/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f002",
+        "url": "assets/inspector_stamp/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f003",
+        "url": "assets/inspector_stamp/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f004",
+        "url": "assets/inspector_stamp/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f005",
+        "url": "assets/inspector_stamp/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f006",
+        "url": "assets/inspector_stamp/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f007",
+        "url": "assets/inspector_stamp/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f008",
+        "url": "assets/inspector_stamp/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f009",
+        "url": "assets/inspector_stamp/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "inspector_stamp__f010",
+        "url": "assets/inspector_stamp/frame_010.png"
+      },
+      {
+        "type": "animation",
+        "key": "inspector_stamp__anims",
+        "url": "assets/inspector_stamp/animation.json"
+      }
+    ]
+  }
+}

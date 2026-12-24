@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Pyramid Supply Chief</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --sand-dark: rgba(34, 24, 15, 0.90);
+      --sand-mid: rgba(54, 38, 22, 0.92);
+      --papyrus: #f7ead1;
+      --papyrus-dim: #d8c29b;
+      --gold: #eab949;
+      --gold-bright: #ffd978;
+      --lapis: #1f7a96;
+      --lapis-bright: #34a8c7;
+      --crimson: #c74636;
+      --emerald: #4da866;
+      --border-gold: rgba(234, 185, 73, 0.55);
+      --shadow-deep: 0 8px 24px rgba(18, 12, 6, 0.55);
+      --font-display: 'Spectral', Georgia, serif;
+      --font-ui: 'VarelaRound', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #d8b577;
+      font-family: var(--font-ui);
+      color: var(--papyrus);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+      padding-left: 44px; /* Clear top-left host menu button */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sand-dark);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow-deep);
+      backdrop-filter: blur(4px);
+    }
+
+    .season-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-right: 8px;
+      border-right: 1px solid rgba(234, 185, 73, 0.28);
+    }
+
+    .season-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--lapis-bright);
+      box-shadow: 0 0 8px currentColor;
+      flex-shrink: 0;
+    }
+
+    .season-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--gold-bright);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .season-sub {
+      font-size: 11px;
+      color: var(--papyrus-dim);
+      white-space: nowrap;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      min-width: 64px;
+      padding: 0 6px;
+      border-right: 1px solid rgba(234, 185, 73, 0.22);
+    }
+
+    .stat-chip:last-child {
+      border-right: none;
+      padding-right: 2px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--papyrus-dim);
+      white-space: nowrap;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--papyrus);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .stat-val.warn { color: #ffad42; }
+    .stat-val.danger { color: #ff6b57; }
+    .stat-val.good { color: #7ae596; }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 118px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(234, 185, 73, 0.35);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d9972e, #ffe07d);
+      border-radius: 99px;
+      transition: width 0.2s ease;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 38px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-gold);
+      background: var(--sand-dark);
+      color: var(--papyrus);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: var(--shadow-deep);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: var(--sand-mid);
+      border-color: var(--gold-bright);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: #5c3c16;
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+    }
+
+    /* EVENT BANNER */
+    #event-banner-slot {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      min-height: 32px;
+    }
+
+    #event-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(34, 24, 15, 0.92);
+      border: 1.5px solid var(--gold);
+      box-shadow: var(--shadow-deep);
+      font-size: 13px;
+      color: var(--papyrus);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #event-banner.flood {
+      border-color: #4ec8e8;
+      background: rgba(16, 48, 62, 0.92);
+    }
+
+    #event-banner.sandstorm {
+      border-color: #f0a848;
+      background: rgba(74, 44, 14, 0.94);
+    }
+
+    #event-banner.inspection {
+      border-color: #ffe07d;
+      background: rgba(58, 36, 12, 0.95);
+    }
+
+    #event-banner.alert {
+      border-color: #ff6b57;
+      background: rgba(72, 22, 18, 0.94);
+    }
+
+    /* BOTTOM DOCK & INSPECTOR */
+    #bottom-area {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    #site-dock {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      background: var(--sand-dark);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: var(--shadow-deep);
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .site-card {
+      min-width: 112px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(234, 185, 73, 0.28);
+      background: rgba(255, 240, 210, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .site-card.selected {
+      border-color: var(--gold-bright);
+      background: rgba(234, 185, 73, 0.18);
+    }
+
+    .site-card.halted {
+      border-color: rgba(255, 107, 87, 0.75);
+      background: rgba(199, 70, 54, 0.18);
+    }
+
+    .site-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .site-card-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+    }
+
+    .site-card-status {
+      font-size: 10px;
+      color: var(--papyrus-dim);
+      white-space: nowrap;
+    }
+
+    .crew-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border-gold);
+      background: rgba(234, 185, 73, 0.16);
+      color: var(--papyrus);
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background: rgba(234, 185, 73, 0.34);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .crew-count {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--papyrus);
+      min-width: 24px;
+      text-align: center;
+    }
+
+    #action-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sand-dark);
+      border: 1.5px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: var(--shadow-deep);
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-gold);
+      background: linear-gradient(180deg, rgba(64, 46, 26, 0.95), rgba(40, 28, 16, 0.95));
+      color: var(--papyrus);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 102px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: var(--gold-bright);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.barge-ready {
+      border-color: var(--lapis-bright);
+      background: linear-gradient(180deg, rgba(28, 102, 126, 0.95), rgba(18, 66, 84, 0.95));
+    }
+
+    .action-btn.ration-on {
+      border-color: #ff8c42;
+      background: linear-gradient(180deg, rgba(168, 68, 28, 0.95), rgba(110, 38, 16, 0.95));
+    }
+
+    .action-title {
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .action-sub {
+      font-size: 10px;
+      color: var(--papyrus-dim);
+      white-space: nowrap;
+    }
+
+    /* OVERLAYS (TITLE / INSPECTION / ENDGAME / HELP) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 14, 8, 0.56);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(46, 33, 20, 0.97), rgba(28, 20, 12, 0.98));
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+      text-align: center;
+      color: var(--papyrus);
+    }
+
+    .modal-kicker {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.8vw, 42px);
+      line-height: 1.08;
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--papyrus-dim);
+      margin: 0 auto 16px;
+      max-width: 46ch;
+    }
+
+    .style-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .style-option {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(234, 185, 73, 0.32);
+      background: rgba(255, 240, 210, 0.05);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .style-option.selected {
+      border-color: var(--gold-bright);
+      background: rgba(234, 185, 73, 0.18);
+    }
+
+    .style-option h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--gold-bright);
+    }
+
+    .style-option p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--papyrus-dim);
+    }
+
+    .primary-btn {
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: 2px solid var(--gold-bright);
+      background: linear-gradient(180deg, #e5aa3b, #b6781d);
+      color: #1d1308;
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .control-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--papyrus-dim);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-box {
+      background: rgba(255, 240, 210, 0.06);
+      border: 1px solid rgba(234, 185, 73, 0.25);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .summary-box .k {
+      font-size: 11px;
+      color: var(--papyrus-dim);
+      text-transform: uppercase;
+    }
+
+    .summary-box .v {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--gold-bright);
+    }
+
+    /* COMPACT RESPONSIVE ADJUSTMENTS (820px editor & 844x390 phone landscape) */
+    @media (max-width: 960px) {
+      #top-hud {
+        gap: 4px;
+        padding-left: 40px;
+      }
+      .hud-group {
+        padding: 4px 6px;
+        gap: 4px;
+      }
+      .season-pill {
+        padding-right: 6px;
+        gap: 5px;
+      }
+      .season-sub {
+        display: none;
+      }
+      .stat-chip {
+        min-width: 44px;
+        padding: 0 4px;
+      }
+      .stat-val { font-size: 13px; }
+      .season-name { font-size: 12px; }
+      .progress-wrap { min-width: 74px; }
+      .hud-controls { gap: 4px; }
+      .icon-btn {
+        min-width: 32px;
+        height: 34px;
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      .site-card { min-width: 96px; padding: 5px 6px; }
+      .action-btn { min-width: 86px; padding: 5px 8px; }
+    }
+
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      #event-banner-slot {
+        margin-top: 3px;
+        min-height: 24px;
+      }
+      #event-banner {
+        padding: 4px 12px;
+        font-size: 12px;
+      }
+      .site-card {
+        min-width: 92px;
+        padding: 4px 6px;
+      }
+      .step-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .modal-card {
+        padding: 14px 18px;
+      }
+      .modal-title {
+        font-size: 26px;
+      }
+      .modal-desc {
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      .style-grid {
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-group interactive">
+        <div class="season-pill">
+          <span id="season-dot" class="season-dot"></span>
+          <div>
+            <div id="season-name" class="season-name">Akhet (Flood)</div>
+            <div id="season-effect" class="season-sub">Barges Fast • Quarry Flooded</div>
+          </div>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Jubilee</span>
+          <span id="stat-days" class="stat-val">90d</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span class="stat-label">Pyramid</span>
+            <span id="stat-progress" class="stat-val">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group interactive">
+        <div class="stat-chip">
+          <span class="stat-label">Stone</span>
+          <span id="stat-stone" class="stat-val">40</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Rations</span>
+          <span id="stat-rations" class="stat-val">60</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Morale</span>
+          <span id="stat-morale" class="stat-val good">85%</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Resting</span>
+          <span id="stat-idle" class="stat-val">2/12</span>
+        </div>
+      </div>
+
+      <div class="hud-controls interactive">
+        <button id="btn-speed" class="icon-btn" title="Toggle Speed (1x / 2x)">1x</button>
+        <button id="btn-pause" class="icon-btn" title="Pause / Resume (Space)">Pause</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound">SFX</button>
+        <button id="btn-help" class="icon-btn" title="Supply Guide">?</button>
+      </div>
+    </header>
+
+    <!-- EVENT BANNER -->
+    <div id="event-banner-slot">
+      <div id="event-banner" class="hidden"></div>
+    </div>
+
+    <!-- BOTTOM SCHEDULING DOCK -->
+    <footer id="bottom-area" class="hidden">
+      <div id="site-dock" class="interactive">
+        <div class="site-card" data-site="quarry">
+          <div class="site-card-head">
+            <span class="site-card-title">1. Quarry</span>
+            <span id="status-quarry" class="site-card-status">+0/d</span>
+          </div>
+          <div class="crew-stepper">
+            <button class="step-btn" data-action="dec" data-site="quarry" aria-label="Remove Quarry Crew">-</button>
+            <span id="crew-quarry" class="crew-count">3</span>
+            <button class="step-btn" data-action="inc" data-site="quarry" aria-label="Add Quarry Crew">+</button>
+          </div>
+        </div>
+
+        <div class="site-card" data-site="harbor">
+          <div class="site-card-head">
+            <span class="site-card-title">2. Barges</span>
+            <span id="status-harbor" class="site-card-status">Ready</span>
+          </div>
+          <div class="crew-stepper">
+            <button class="step-btn" data-action="dec" data-site="harbor" aria-label="Remove Harbor Crew">-</button>
+            <span id="crew-harbor" class="crew-count">2</span>
+            <button class="step-btn" data-action="inc" data-site="harbor" aria-label="Add Harbor Crew">+</button>
+          </div>
+        </div>
+
+        <div class="site-card" data-site="bakery">
+          <div class="site-card-head">
+            <span class="site-card-title">3. Bakery</span>
+            <span id="status-bakery" class="site-card-status">+0/d</span>
+          </div>
+          <div class="crew-stepper">
+            <button class="step-btn" data-action="dec" data-site="bakery" aria-label="Remove Bakery Crew">-</button>
+            <span id="crew-bakery" class="crew-count">3</span>
+            <button class="step-btn" data-action="inc" data-site="bakery" aria-label="Add Bakery Crew">+</button>
+          </div>
+        </div>
+
+        <div class="site-card" data-site="pyramid">
+          <div class="site-card-head">
+            <span class="site-card-title">4. Ramps</span>
+            <span id="status-pyramid" class="site-card-status">Tier 1</span>
+          </div>
+          <div class="crew-stepper">
+            <button class="step-btn" data-action="dec" data-site="pyramid" aria-label="Remove Ramp Crew">-</button>
+            <span id="crew-pyramid" class="crew-count">2</span>
+            <button class="step-btn" data-action="inc" data-site="pyramid" aria-label="Add Ramp Crew">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="action-dock" class="interactive">
+        <button id="btn-barge" class="action-btn barge-ready">
+          <span class="action-title">Send Barge</span>
+          <span id="barge-sub" class="action-sub">Ready (+Stone)</span>
+        </button>
+        <button id="btn-ration" class="action-btn">
+          <span class="action-title">Seed Rations</span>
+          <span id="ration-sub" class="action-sub">OFF (Emergency)</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop interactive">
+    <div class="modal-card">
+      <div class="modal-kicker">Old Kingdom Giza Plateau</div>
+      <h1 class="modal-title">Pyramid Supply Chief</h1>
+      <p class="modal-desc">
+        Coordinate Nile barges, limestone quarries, royal bakeries, and rotating farmer crews to complete the Pharaoh's monument before the 90-day Jubilee.
+      </p>
+      <div class="style-grid">
+        <div id="opt-stepped" class="style-option selected" role="button" tabindex="0">
+          <h4>Stepped Pyramid</h4>
+          <p>Classic 5-tier monument. Faster construction (320 blocks), ideal for steady supply chains.</p>
+        </div>
+        <div id="opt-smooth" class="style-option" role="button" tabindex="0">
+          <h4>Smooth-Cased</h4>
+          <p>White Tura limestone &amp; gold capstone (400 blocks). Higher challenge &amp; +350 Prestige Score.</p>
+        </div>
+      </div>
+      <button id="btn-start" class="primary-btn" disabled>Loading Plateau...</button>
+      <div id="control-hint" class="control-hint">Click buildings or dock buttons to assign crews • Keys 1-4, +/-, B, E, Space</div>
+    </div>
+  </div>
+
+  <!-- HELP / LEDGER OVERLAY -->
+  <div id="help-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Chief Architect's Scroll</div>
+      <h2 class="modal-title" style="font-size: 28px;">Supply Chain Guide</h2>
+      <p class="modal-desc" style="text-align: left;">
+        <strong>1. Quarry &amp; Barges:</strong> Quarry crews cut stone locally; Harbor crews sail Nile barges to bring limestone from upriver. During <strong>Akhet (Flood)</strong>, barges sail fast while low quarries flood.<br><br>
+        <strong>2. Bakery &amp; Morale:</strong> Active crews eat Bread &amp; Water daily. If Rations run out, stone haulers halt and morale falls. Keep 1–2 crews resting at the Camp to restore morale.<br><br>
+        <strong>3. Seed Rations &amp; Events:</strong> Toggle <strong>Seed Rations</strong> in a food crisis to halve consumption (costs morale). <strong>Sandstorms</strong> halt outdoor labor briefly. <strong>Royal Inspections</strong> occur on Days 25, 50, and 75!
+      </p>
+      <button id="btn-close-help" class="primary-btn">Resume Oversight</button>
+    </div>
+  </div>
+
+  <!-- ENDGAME OVERLAY -->
+  <div id="end-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card">
+      <div id="end-kicker" class="modal-kicker">Pharaoh's Jubilee</div>
+      <h2 id="end-title" class="modal-title">Monument Complete!</h2>
+      <p id="end-desc" class="modal-desc"></p>
+      <div class="summary-grid">
+        <div class="summary-box"><div class="k">Final Score</div><div id="sum-score" class="v">0</div></div>
+        <div class="summary-box"><div class="k">Best Score</div><div id="sum-best" class="v">0</div></div>
+        <div class="summary-box"><div class="k">Days Remaining</div><div id="sum-days" class="v">0</div></div>
+        <div class="summary-box"><div class="k">Inspections</div><div id="sum-insp" class="v">0/3</div></div>
+      </div>
+      <button id="btn-restart" class="primary-btn">Build Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
