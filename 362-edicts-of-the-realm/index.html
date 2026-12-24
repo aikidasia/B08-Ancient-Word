@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Edicts of the Realm</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6ebd4;
+      --parchment-deep: #ead5ad;
+      --sandstone: #c78d4e;
+      --sandstone-dark: #7d4e24;
+      --ink: #2c1b0e;
+      --ink-muted: #5a3c22;
+      --saffron: #e68a1e;
+      --saffron-bright: #ffb338;
+      --teal: #156d72;
+      --teal-bright: #249ca1;
+      --crimson: #b5382a;
+      --emerald: #2d7a47;
+      --panel-bg: rgba(246, 235, 212, 0.94);
+      --panel-dark: rgba(38, 22, 11, 0.88);
+      --gold-border: #c58b32;
+      --shadow: 0 8px 28px rgba(32, 16, 4, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b4e57;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TOP HUD BAR ---------- */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--panel-dark);
+      color: var(--parchment);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #e2c799;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .hud-value {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #fff6e2;
+    }
+
+    .hud-sub {
+      font-size: 12px;
+      color: #ffcf70;
+      font-weight: 700;
+    }
+
+    .stability-bar-wrap {
+      width: 72px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 212, 130, 0.35);
+    }
+
+    .stability-bar-fill {
+      height: 100%;
+      width: 60%;
+      background: linear-gradient(90deg, var(--saffron), var(--teal-bright));
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .era-pill {
+      background: linear-gradient(135deg, rgba(21, 90, 96, 0.94), rgba(38, 22, 11, 0.92));
+      border-color: var(--saffron-bright);
+      padding: 6px 14px;
+    }
+
+    .era-goal-text {
+      font-size: 12px;
+      color: #f6e0b3;
+      line-height: 1.2;
+    }
+
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      border-radius: 9px;
+      border: 1.5px solid var(--gold-border);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease;
+      min-height: 40px;
+      padding: 7px 14px;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.15;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #f3a12f, #c96d12);
+      color: #fffaf0;
+      border-color: #ffd37a;
+      box-shadow: 0 4px 12px rgba(180, 88, 12, 0.45);
+      text-shadow: 0 1px 2px rgba(40, 18, 0, 0.55);
+    }
+
+    .btn-teal {
+      background: linear-gradient(180deg, #1f8a90, #125c61);
+      color: #f4fbfb;
+      border-color: #79d2d6;
+      box-shadow: 0 4px 12px rgba(10, 62, 66, 0.4);
+      text-shadow: 0 1px 2px rgba(0, 24, 26, 0.5);
+    }
+
+    .btn-icon {
+      min-width: 40px;
+      padding: 6px 10px;
+      background: var(--panel-dark);
+      color: var(--parchment);
+      font-size: 16px;
+    }
+
+    /* ---------- MIDDLE LAYER: PROVINCE PANEL ---------- */
+    #middle-layer {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      min-height: 0;
+      padding: 8px 0;
+    }
+
+    #province-panel {
+      width: min(336px, 92vw);
+      max-height: 100%;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 2px solid var(--gold-border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background-image: radial-gradient(circle at top right, rgba(230, 138, 30, 0.14), transparent 55%);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid rgba(154, 102, 42, 0.35);
+      padding-bottom: 6px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .panel-subtitle {
+      font-size: 11.5px;
+      color: var(--teal);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .panel-lore {
+      margin: 0;
+      font-size: 12.2px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .panel-close {
+      background: rgba(125, 78, 36, 0.14);
+      border: 1px solid rgba(125, 78, 36, 0.4);
+      border-radius: 8px;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 34px;
+      min-height: 34px;
+      cursor: pointer;
+    }
+
+    .prov-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .prov-stat-box {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(197, 139, 50, 0.42);
+      border-radius: 9px;
+      padding: 7px 9px;
+    }
+
+    .prov-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .prov-stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .delta-pos { color: var(--emerald); font-size: 12px; }
+    .delta-neg { color: var(--crimson); font-size: 12px; }
+
+    .invest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .invest-card {
+      background: rgba(255, 250, 238, 0.85);
+      border: 1.5px solid rgba(197, 139, 50, 0.5);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .invest-card.academy-card {
+      border-color: var(--teal-bright);
+      background: linear-gradient(135deg, rgba(226, 245, 245, 0.9), rgba(255, 248, 232, 0.92));
+    }
+
+    .invest-card.locked-card {
+      opacity: 0.78;
+      background: rgba(232, 222, 202, 0.72);
+    }
+
+    .invest-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .invest-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .invest-lvl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: rgba(21, 109, 114, 0.12);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .invest-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .invest-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .invest-effect {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sandstone-dark);
+    }
+
+    .invest-btn {
+      min-height: 36px;
+      padding: 5px 11px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    /* ---------- BOTTOM CHRONICLE / PROMPT ---------- */
+    #bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #chronicle-toast {
+      max-width: min(540px, 72vw);
+      background: var(--panel-dark);
+      color: var(--parchment);
+      border: 1.5px solid var(--gold-border);
+      border-left: 5px solid var(--saffron-bright);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      line-height: 1.3;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #map-hint {
+      background: rgba(38, 22, 11, 0.78);
+      color: #f4dfba;
+      border: 1px solid rgba(197, 139, 50, 0.55);
+      border-radius: 99px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    /* ---------- FULLSCREEN MODALS (TITLE / MONSOON / HELP / END) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 12, 6, 0.56);
+      backdrop-filter: blur(2.5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .scroll-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--parchment);
+      border: 3px solid var(--gold-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 50px rgba(15, 7, 2, 0.65);
+      padding: 22px 24px;
+      color: var(--ink);
+      position: relative;
+      background-image:
+        radial-gradient(circle at top left, rgba(230, 138, 30, 0.15), transparent 50%),
+        radial-gradient(circle at bottom right, rgba(21, 109, 114, 0.14), transparent 55%);
+    }
+
+    .scroll-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--teal);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .scroll-title {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 4.4vw, 38px);
+      font-weight: 700;
+      text-align: center;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .scroll-lead {
+      margin: 0 0 14px;
+      font-size: 15px;
+      text-align: center;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .guide-list {
+      margin: 0 0 16px;
+      padding: 12px 14px;
+      list-style: none;
+      background: rgba(255, 251, 240, 0.72);
+      border: 1.5px solid rgba(197, 139, 50, 0.45);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .guide-list li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .guide-bullet {
+      color: var(--saffron);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .monsoon-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .monsoon-choice {
+      background: rgba(255, 250, 238, 0.85);
+      border: 1.5px solid var(--gold-border);
+      border-radius: 11px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .monsoon-choice.gamble {
+      border-color: var(--teal-bright);
+      background: linear-gradient(160deg, rgba(223, 246, 246, 0.92), rgba(255, 246, 224, 0.92));
+    }
+
+    .monsoon-choice h4 {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .monsoon-choice p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .summary-box {
+      background: rgba(255, 250, 238, 0.82);
+      border: 1px solid rgba(197, 139, 50, 0.45);
+      border-radius: 9px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .summary-box strong {
+      display: block;
+      font-size: 20px;
+      color: var(--teal);
+    }
+
+    .summary-box span {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    /* ---------- RESPONSIVE / MOBILE COMPACT ---------- */
+    @media (max-width: 900px), (max-height: 460px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .hud-label { font-size: 10px; }
+      .hud-value { font-size: 14px; }
+      .hud-sub, .era-goal-text { font-size: 11px; }
+      .btn {
+        min-height: 36px;
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+      #province-panel {
+        width: min(300px, 86vw);
+        padding: 10px 11px;
+        gap: 7px;
+      }
+      .panel-title { font-size: 17px; }
+      .panel-lore { display: none; }
+      .invest-card { padding: 7px 8px; }
+      .invest-name { font-size: 13.5px; }
+      .invest-desc { font-size: 11.5px; }
+      #chronicle-toast { font-size: 12.5px; padding: 6px 10px; }
+      #map-hint { display: none; }
+      .modal-backdrop { padding: 8px 12px; }
+      .scroll-card {
+        width: min(680px, 95vw);
+        max-height: 94dvh;
+        padding: 10px 16px;
+      }
+      .scroll-eyebrow { font-size: 10.5px; margin-bottom: 2px; }
+      .scroll-title { font-size: 22px; margin-bottom: 4px; }
+      .scroll-lead { font-size: 12.5px; margin-bottom: 8px; line-height: 1.3; }
+      .guide-list {
+        font-size: 12px;
+        padding: 7px 10px;
+        gap: 4px;
+        margin-bottom: 8px;
+        line-height: 1.25;
+      }
+      .modal-actions { margin-top: 6px; }
+      .monsoon-options { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .monsoon-choice { padding: 8px 10px; gap: 6px; }
+      .monsoon-choice h4 { font-size: 14px; }
+      .monsoon-choice p { font-size: 12px; line-height: 1.25; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP HUD BAR -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill interactive" title="Imperial Revenue (Gold Karshapanas)">
+          <div>
+            <span class="hud-label">Imperial Revenue</span>
+            <div class="hud-value"><span id="hud-revenue">120</span> <span class="hud-sub" id="hud-income">+45/season</span></div>
+          </div>
+        </div>
+        <div class="hud-pill interactive" title="Average Stability across all 5 Provinces">
+          <div>
+            <span class="hud-label">Realm Stability</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="hud-value" id="hud-stability">54%</span>
+              <div class="stability-bar-wrap"><div class="stability-bar-fill" id="hud-stability-bar"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-pill era-pill interactive" id="hud-era-pill">
+        <div>
+          <span class="hud-label" id="hud-era-name">Era I · Post-Kalinga Pivot</span>
+          <div class="era-goal-text" id="hud-goal-text">Edicts: 0/3 · Stable Provinces: 2/5</div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill interactive">
+          <div>
+            <span class="hud-label" id="hud-season-label">Year 1</span>
+            <div class="hud-value" id="hud-season-name">Spring</div>
+          </div>
+        </div>
+        <button id="btn-next-season" class="btn btn-primary interactive" type="button">Next Season</button>
+        <button id="btn-mute" class="btn btn-icon interactive" type="button" aria-label="Toggle Audio" title="Toggle Audio">🔊</button>
+        <button id="btn-help" class="btn btn-icon interactive" type="button" aria-label="How to Play" title="How to Play">?</button>
+      </div>
+    </header>
+
+    <!-- MIDDLE: PROVINCE GOVERNANCE PANEL -->
+    <main id="middle-layer">
+      <aside id="province-panel" class="interactive hidden" aria-label="Province Governance">
+        <div class="panel-header">
+          <div>
+            <div class="panel-subtitle" id="prov-region">Imperial Heartland</div>
+            <h2 class="panel-title" id="prov-name">Magadha (Pataliputra)</h2>
+          </div>
+          <button id="btn-close-panel" class="panel-close" type="button" aria-label="Close Panel">✕</button>
+        </div>
+        <p class="panel-lore" id="prov-lore"></p>
+        <div class="prov-stats-grid">
+          <div class="prov-stat-box">
+            <div class="prov-stat-label">Stability</div>
+            <div class="prov-stat-val"><span id="prov-stability">72%</span><span id="prov-stab-delta" class="delta-pos">+0/season</span></div>
+          </div>
+          <div class="prov-stat-box">
+            <div class="prov-stat-label">Trade Tribute</div>
+            <div class="prov-stat-val"><span id="prov-tribute">+24</span><span class="hud-sub" style="color:var(--sandstone-dark);">Gold/szn</span></div>
+          </div>
+        </div>
+        <div class="invest-list" id="invest-list"></div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM: IMPERIAL CHRONICLE & HINT -->
+    <footer id="bottom-bar" class="hidden">
+      <div id="chronicle-toast" class="interactive">Emperor Ashoka sends you forth along the Grand Trunk Road. Select Kalinga or any province to begin welfare works.</div>
+      <div id="map-hint">Click a province to govern · Keys 1–5 · Space: Next Season</div>
+    </footer>
+  </div>
+
+  <!-- TITLE / OPENING OVERLAY -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="scroll-card">
+      <div class="scroll-eyebrow">Mauryan &amp; Gupta Empires · Provincial Governance</div>
+      <h1 class="scroll-title">Edicts of the Realm</h1>
+      <p class="scroll-lead">
+        After the devastating Kalinga campaign, Emperor Ashoka turns from conquest to <strong>Dhamma</strong>—welfare governance, shaded roads, healing clinics, and stone Pillar Edicts—laying the foundation for the Gupta Golden Age of astronomy and zero-math.
+      </p>
+      <ul class="guide-list">
+        <li><span class="guide-bullet">I.</span><span><strong>Select Provinces</strong> along the Grand Trunk Road to view Stability, Trade Tribute, and civic works. Heal scarred <strong>Kalinga</strong> first!</span></li>
+        <li><span class="guide-bullet">II.</span><span><strong>Invest Imperial Revenue</strong> in Shaded Trade Roads, Veterinary &amp; Human Clinics, and Multilingual Sandstone Pillar Edicts (which radiate harmony to distant provinces).</span></li>
+        <li><span class="guide-bullet">III.</span><span><strong>Risk Monsoon Harvests &amp; Reach the Golden Age:</strong> Gamble on Monsoon irrigation for huge tribute bonuses, then establish <strong>3 Gupta Astronomy &amp; Zero-Math Academies</strong> with all provinces at <strong>75%+ Stability</strong>!</span></li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-start-game" class="btn btn-primary" type="button" style="min-width:170px;font-size:17px;">Begin Reign</button>
+        <button id="btn-continue-game" class="btn btn-teal hidden" type="button" style="min-width:160px;font-size:16px;">Continue Reign</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONSOON HARVEST GAMBLE MODAL -->
+  <div id="monsoon-modal" class="modal-backdrop hidden">
+    <div class="scroll-card">
+      <div class="scroll-eyebrow">Seasonal Council · Monsoon Arrives</div>
+      <h2 class="scroll-title" style="font-size:28px;">The Monsoon Harvest Gamble</h2>
+      <p class="scroll-lead" id="monsoon-desc">
+        Dark teal clouds gather over the Bay of Bengal. Will you invest Imperial Revenue into irrigation canals and seed reserves?
+      </p>
+      <div class="monsoon-options">
+        <div class="monsoon-choice">
+          <div>
+            <h4>Conserve Granaries</h4>
+            <p>Spend <strong>0 Gold</strong>. Rely on normal rainfall for standard seasonal tribute and mild storm wear.</p>
+          </div>
+          <button id="btn-monsoon-safe" class="btn btn-teal" type="button">Play Safe (0 Gold)</button>
+        </div>
+        <div class="monsoon-choice gamble">
+          <div>
+            <h4>Monsoon Irrigation Gamble</h4>
+            <p id="monsoon-odds-text">Spend <strong>35 Gold</strong>. Success chance: <strong>68%</strong> for a massive <strong>+115 Gold</strong> bumper harvest &amp; +8% Stability—or risk a flood shortage!</p>
+          </div>
+          <button id="btn-monsoon-gamble" class="btn btn-primary" type="button">Invest 35 Gold</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="scroll-card">
+      <div class="scroll-eyebrow">Royal Emissary's Handbook</div>
+      <h2 class="scroll-title" style="font-size:28px;">Governing the Subcontinent</h2>
+      <ul class="guide-list">
+        <li><span class="guide-bullet">•</span><span><strong>Shaded Trade Roads &amp; Wells:</strong> Boost voluntary Trade Tribute each season and raise Monsoon irrigation success odds.</span></li>
+        <li><span class="guide-bullet">•</span><span><strong>Veterinary &amp; Human Clinics:</strong> Boost Stability, stop natural unrest decay, and shield provinces from harsh monsoon shortages.</span></li>
+        <li><span class="guide-bullet">•</span><span><strong>Multilingual Pillar Edicts:</strong> Carve Ashoka's tolerance decrees in sandstone—boosting local Stability AND radiating <strong>+6% harmony</strong> to every other province!</span></li>
+        <li><span class="guide-bullet">•</span><span><strong>Gupta Astronomy &amp; Zero-Math Academies:</strong> Unlock in Era III (≥65% Avg Stability &amp; ≥3 Edicts across the realm). Build <strong>3 Academies</strong> and bring all 5 provinces to <strong>75%+ Stability</strong> to win!</span></li>
+        <li><span class="guide-bullet">•</span><span><strong>Watch Stability:</strong> If overall Realm Stability falls to 0%, the empire fractures.</span></li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-close-help" class="btn btn-primary" type="button">Return to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / DEFEAT MODAL -->
+  <div id="end-modal" class="modal-backdrop hidden">
+    <div class="scroll-card">
+      <div class="scroll-eyebrow" id="end-eyebrow">Imperial Chronicle</div>
+      <h2 class="scroll-title" id="end-title">Golden Age of Welfare &amp; Science</h2>
+      <p class="scroll-lead" id="end-desc"></p>
+      <div class="stats-summary">
+        <div class="summary-box"><strong id="end-stat-years">1</strong><span>Years</span></div>
+        <div class="summary-box"><strong id="end-stat-stability">92%</strong><span>Avg Stability</span></div>
+        <div class="summary-box"><strong id="end-stat-tribute">640</strong><span>Total Tribute</span></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-restart-game" class="btn btn-primary" type="button" style="min-width:170px;font-size:17px;">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

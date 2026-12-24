@@ -1,0 +1,106 @@
+{
+  "anims": [
+    {
+      "key": "archivist_lecture",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "archivist_lecture__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f013",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f014",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f015",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f016",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f017",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f018",
+          "frame": "__BASE"
+        },
+        {
+          "key": "archivist_lecture__f019",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    256
+  ],
+  "contentBox": [
+    29,
+    129,
+    99,
+    252
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

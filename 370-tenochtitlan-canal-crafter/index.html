@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Tenochtitlan Canal Crafter</title>
+  <style>
+    @font-face {
+      font-family: 'CodexDisplay';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'CodexUI';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --obsidian: #1a1714;
+      --parchment: #f5ead4;
+      --parchment-deep: #e6d3ad;
+      --terracotta: #b84228;
+      --terracotta-dark: #8c2f1b;
+      --turquoise: #18a5a7;
+      --turquoise-bright: #34d1cf;
+      --jade: #2b8a57;
+      --marigold: #f09c1a;
+      --gold: #f5c242;
+      --brackish: #1d4e56;
+      --border-ink: #3c2618;
+      --panel-bg: rgba(28, 22, 18, 0.9);
+      --panel-border: #d7a64d;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #123c45;
+      font-family: 'CodexUI', system-ui, sans-serif;
+      color: var(--parchment);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .codex-plate {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 175, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #d6c39c;
+    }
+
+    .stat-val {
+      font-family: 'CodexDisplay', serif;
+      font-size: 16px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .stat-val.jade { color: #5ce195; }
+    .stat-val.turq { color: var(--turquoise-bright); }
+    .stat-val.warn { color: #ff7e5f; }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(215, 166, 77, 0.35);
+    }
+
+    .day-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 130px;
+    }
+
+    .day-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .day-title {
+      font-family: 'CodexDisplay', serif;
+      color: var(--parchment);
+      font-weight: 700;
+    }
+
+    .event-tag {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(24, 165, 167, 0.28);
+      border: 1px solid var(--turquoise-bright);
+      color: #b7fffd;
+      white-space: nowrap;
+    }
+
+    .event-tag.drought {
+      background: rgba(184, 66, 40, 0.35);
+      border-color: #ff8e6b;
+      color: #ffd3c4;
+    }
+
+    .event-tag.festival {
+      background: rgba(240, 156, 26, 0.3);
+      border-color: var(--gold);
+      color: #ffe8a3;
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--turquoise), var(--gold));
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #c95232 0%, #99341d 100%);
+      color: #fff6e0;
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px 13px;
+      min-height: 42px;
+      font-family: 'CodexUI', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .hud-btn:hover { filter: brightness(1.1); }
+    .hud-btn:active { transform: translateY(1px) scale(0.98); }
+
+    .hud-btn.secondary {
+      background: var(--panel-bg);
+      border-color: var(--panel-border);
+      color: var(--parchment);
+    }
+
+    .hud-btn.pulse {
+      animation: btnPulse 1.6s infinite;
+    }
+
+    @keyframes btnPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 194, 66, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 194, 66, 0); }
+    }
+
+    /* EVENT BANNER */
+    #event-banner {
+      align-self: center;
+      max-width: min(520px, 90vw);
+      background: linear-gradient(135deg, rgba(35, 24, 17, 0.95), rgba(22, 48, 52, 0.95));
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 18px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      margin-top: 6px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #event-banner-title {
+      font-family: 'CodexDisplay', serif;
+      font-size: 18px;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    #event-banner-desc {
+      font-size: 13px;
+      color: var(--parchment);
+      line-height: 1.35;
+    }
+
+    /* BOTTOM BAR */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #tile-inspector {
+      background: rgba(22, 18, 15, 0.84);
+      border: 1px solid rgba(215, 166, 77, 0.55);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 13px;
+      color: var(--parchment);
+      text-align: center;
+      max-width: min(640px, 92vw);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    #hotbar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #hotbar {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .tool-slot {
+      position: relative;
+      min-width: 88px;
+      min-height: 50px;
+      padding: 12px 10px 6px 10px;
+      border-radius: 8px;
+      border: 2px solid rgba(215, 166, 77, 0.3);
+      background: rgba(255, 244, 219, 0.06);
+      color: var(--parchment);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: 'CodexUI', sans-serif;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    }
+
+    .tool-slot:hover {
+      background: rgba(255, 244, 219, 0.14);
+    }
+
+    .tool-slot.active {
+      background: linear-gradient(180deg, rgba(240, 156, 26, 0.32), rgba(184, 66, 40, 0.32));
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(245, 194, 66, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .tool-key {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      color: var(--gold);
+      opacity: 0.85;
+    }
+
+    .tool-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .tool-cost {
+      font-size: 11px;
+      color: #d6c39c;
+    }
+
+    #seed-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 5px;
+      background: var(--panel-bg);
+      border: 2px solid var(--turquoise);
+      border-radius: 10px;
+      padding: 5px;
+    }
+
+    .seed-pill {
+      min-height: 44px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(52, 209, 207, 0.35);
+      background: rgba(24, 165, 167, 0.12);
+      color: var(--parchment);
+      cursor: pointer;
+      font-size: 12px;
+      font-family: 'CodexUI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .seed-pill.active {
+      background: rgba(24, 165, 167, 0.42);
+      border-color: var(--turquoise-bright);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* OVERLAYS (TITLE, MARKET, GAME OVER) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(12, 24, 28, 0.58);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(16, 40, 46, 0.42) 0%, rgba(11, 24, 28, 0.72) 100%);
+      backdrop-filter: none;
+    }
+
+    .codex-card {
+      background: linear-gradient(180deg, #271e18 0%, #1a1410 100%);
+      border: 3px solid var(--panel-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 0 2px rgba(24, 165, 167, 0.25);
+      color: var(--parchment);
+      max-width: min(560px, 94vw);
+      width: 100%;
+      padding: 26px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .codex-crest {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 99px;
+      background: rgba(24, 165, 167, 0.22);
+      border: 1px solid var(--turquoise-bright);
+      color: var(--turquoise-bright);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .game-title {
+      font-family: 'CodexDisplay', serif;
+      font-size: clamp(30px, 5vw, 46px);
+      line-height: 1.08;
+      margin: 0 0 10px 0;
+      color: var(--gold);
+      text-shadow: 0 3px 0 #5b2210, 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .game-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #eadcc0;
+      margin: 0 0 18px 0;
+    }
+
+    .control-hints {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .hint-box {
+      background: rgba(255, 244, 219, 0.06);
+      border: 1px solid rgba(215, 166, 77, 0.3);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+
+    .hint-box strong {
+      color: var(--turquoise-bright);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #e56338 0%, #a9361c 100%);
+      color: #fff8e6;
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 13px 34px;
+      min-height: 50px;
+      font-family: 'CodexDisplay', serif;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s, filter 0.12s;
+    }
+
+    .primary-cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .primary-cta:active { transform: translateY(1px); }
+
+    /* MARKET & TRIBUTE MODAL */
+    .market-card {
+      max-width: min(860px, 95vw);
+      max-height: 88dvh;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(215, 166, 77, 0.35);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: 'CodexDisplay', serif;
+      font-size: 24px;
+      color: var(--gold);
+      margin: 0;
+    }
+
+    .close-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--parchment);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .market-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .section-box {
+      background: rgba(255, 244, 219, 0.04);
+      border: 1px solid rgba(215, 166, 77, 0.28);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-family: 'CodexDisplay', serif;
+      font-size: 17px;
+      color: var(--turquoise-bright);
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .trade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      flex-wrap: wrap;
+    }
+
+    .trade-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 120px;
+    }
+
+    .trade-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .trade-sub {
+      font-size: 12px;
+      color: #cbb996;
+    }
+
+    .trade-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      min-height: 32px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--panel-border);
+      background: rgba(215, 166, 77, 0.16);
+      color: #fff6e0;
+      font-family: 'CodexUI', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover:not(:disabled) { background: rgba(215, 166, 77, 0.32); }
+    .mini-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .mini-btn.active {
+      background: var(--turquoise);
+      border-color: var(--turquoise-bright);
+      color: #0e1c1e;
+    }
+    .mini-btn.danger.active {
+      background: var(--terracotta);
+      border-color: #ff9170;
+      color: #fff;
+    }
+
+    .altepetl-card {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(215, 166, 77, 0.25);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .altepetl-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .badge.allied { background: rgba(43, 138, 87, 0.35); color: #79f2ad; border: 1px solid #48c982; }
+    .badge.neutral { background: rgba(240, 156, 26, 0.22); color: #ffd980; border: 1px solid var(--gold); }
+    .badge.rival { background: rgba(184, 66, 40, 0.4); color: #ff9c85; border: 1px solid #ff6b4a; }
+
+    .rel-bar {
+      height: 7px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .rel-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.2s ease;
+    }
+
+    .stance-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 780px) {
+      .market-grid { grid-template-columns: 1fr; }
+      .tool-slot { min-width: 64px; padding: 10px 6px 4px 6px; }
+      .tool-name { font-size: 11px; }
+      .codex-plate { padding: 5px 8px; gap: 6px; }
+      .stat-val { font-size: 14px; }
+      .stat-item { font-size: 12px; }
+    }
+
+    @media (max-height: 500px) {
+      .modal-backdrop { padding: 8px; }
+      .codex-card {
+        padding: 12px 18px;
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+      }
+      .codex-crest { margin-bottom: 4px; padding: 2px 10px; font-size: 11px; }
+      .game-title { font-size: 26px; margin-bottom: 6px; }
+      .game-subtitle { font-size: 12.5px; margin-bottom: 10px; line-height: 1.3; }
+      .control-hints { gap: 6px; margin-bottom: 10px; }
+      .hint-box { padding: 5px 8px; font-size: 11.5px; }
+      .primary-cta { padding: 9px 24px; min-height: 44px; font-size: 17px; }
+      #tile-inspector { font-size: 11.5px; padding: 3px 10px; }
+      .tool-slot { min-height: 44px; padding: 9px 7px 4px 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="codex-plate">
+          <div class="stat-item" title="Cacao Beans (Treasury)">
+            <span class="stat-label">Cacao</span>
+            <span id="hud-cacao" class="stat-val">80</span>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-item" title="Prosperity Score">
+            <span class="stat-label">Prosperity</span>
+            <span id="hud-score" class="stat-val turq">0</span>
+          </div>
+          <div class="divider"></div>
+          <div class="stat-item" title="Capital Stability">
+            <span class="stat-label">Stability</span>
+            <span id="hud-stability" class="stat-val jade">100%</span>
+          </div>
+        </div>
+
+        <div class="codex-plate">
+          <div class="stat-item"><span class="stat-label">Maize</span><span id="hud-maize" class="stat-val">2</span></div>
+          <div class="divider"></div>
+          <div class="stat-item"><span class="stat-label">Marigold</span><span id="hud-marigold" class="stat-val">1</span></div>
+          <div class="divider"></div>
+          <div class="stat-item"><span class="stat-label">Herbs</span><span id="hud-herbs" class="stat-val jade">0</span></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="codex-plate day-pill">
+          <div class="day-row">
+            <span id="hud-day" class="day-title">Day 1</span>
+            <span id="hud-event-tag" class="event-tag">Spring Flow</span>
+          </div>
+          <div class="progress-track">
+            <div id="hud-day-progress" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <button id="btn-market" class="hud-btn" type="button" title="Open Tlatelolco Market &amp; Tribute (M)">
+          Market &amp; Tribute [M]
+        </button>
+        <button id="btn-mute" class="hud-btn secondary" type="button" title="Toggle Audio">
+          Audio: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- EVENT BANNER -->
+    <div id="event-banner" class="hidden">
+      <div id="event-banner-title">Event</div>
+      <div id="event-banner-desc">Description</div>
+    </div>
+
+    <!-- BOTTOM HOTBAR -->
+    <div id="hud-bottom" class="hidden">
+      <div id="tile-inspector">Pole your canoe (WASD / Arrows) or click nearby water to build chinampas &amp; dikes.</div>
+      <div id="hotbar-wrap">
+        <div id="hotbar" role="toolbar" aria-label="Engineer Tools">
+          <button class="tool-slot active" data-tool="harvest" type="button">
+            <span class="tool-key">1</span>
+            <span class="tool-name">Harvest</span>
+            <span class="tool-cost">Inspect / Gate</span>
+          </button>
+          <button class="tool-slot" data-tool="chinampa" type="button">
+            <span class="tool-key">2</span>
+            <span class="tool-name">Chinampa</span>
+            <span class="tool-cost">12 Cacao</span>
+          </button>
+          <button class="tool-slot" data-tool="plant" type="button">
+            <span class="tool-key">3</span>
+            <span class="tool-name">Plant</span>
+            <span class="tool-cost" id="hotbar-seed-label">Maize (4)</span>
+          </button>
+          <button class="tool-slot" data-tool="dike" type="button">
+            <span class="tool-key">4</span>
+            <span class="tool-name">Dike</span>
+            <span class="tool-cost">10 Cacao</span>
+          </button>
+          <button class="tool-slot" data-tool="sluice" type="button">
+            <span class="tool-key">5</span>
+            <span class="tool-name">Sluice</span>
+            <span class="tool-cost">16 Cacao</span>
+          </button>
+        </div>
+
+        <div id="seed-bar" class="hidden" aria-label="Seed Selection">
+          <button class="seed-pill active" data-seed="maize" type="button">
+            <span>Maize</span>
+            <span id="seed-cnt-maize">4</span>
+          </button>
+          <button class="seed-pill" data-seed="marigold" type="button">
+            <span>Marigold</span>
+            <span id="seed-cnt-marigold">2</span>
+          </button>
+          <button class="seed-pill" data-seed="herbs" type="button">
+            <span>Rare Herbs</span>
+            <span id="seed-cnt-herbs">1</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="codex-card">
+      <div class="codex-crest">Lake Texcoco • Valley of Mexico</div>
+      <h1 class="game-title">Tenochtitlan Canal Crafter</h1>
+      <p class="game-subtitle">
+        Pole your wooden canoe across Lake Texcoco. Anchor blooming chinampa garden beds, channel freshwater springs with causeway dikes &amp; sluice gates, and balance tribute across the Altepetl.
+      </p>
+      <div class="control-hints" id="title-controls">
+        <div class="hint-box"><strong>Navigate Canoe</strong>WASD / Arrows or Click water to pole along canals.</div>
+        <div class="hint-box"><strong>Build &amp; Farm</strong>Keys 1–5 + Click/Space on nearby tiles to build, plant &amp; harvest.</div>
+        <div class="hint-box"><strong>Market &amp; Tribute</strong>Press M to trade at Tlatelolco &amp; forge Altepetl alliances.</div>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">Launch Canoe</button>
+    </div>
+  </div>
+
+  <!-- MARKET & TRIBUTE MODAL -->
+  <div id="market-overlay" class="modal-backdrop hidden">
+    <div class="codex-card market-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Tlatelolco Market &amp; Altepetl Tribute</h2>
+          <div id="market-event-note" style="font-size: 13px; color: #cbb996;">Fresh spring waters sustain steady trade.</div>
+        </div>
+        <button id="btn-close-market" class="close-btn" type="button" aria-label="Close Market">✕</button>
+      </div>
+      <div class="market-grid">
+        <div class="section-box">
+          <h3 class="section-title">
+            <span>Tlatelolco Exchange</span>
+            <span id="market-cacao" style="color: var(--gold);">80 Cacao</span>
+          </h3>
+          <div id="market-sell-list"></div>
+          <h3 class="section-title" style="margin-top: 4px;"><span>Seeds &amp; Canal Supplies</span></h3>
+          <div id="market-buy-list"></div>
+        </div>
+        <div class="section-box">
+          <h3 class="section-title">
+            <span>Altepetl Relations</span>
+            <span id="market-alliance-bonus" style="font-size: 13px; color: #79f2ad;">+0 Cacao/day</span>
+          </h3>
+          <div style="font-size: 12px; color: #d6c39c; line-height: 1.35;">
+            Fair trade builds Alliances for daily market gold. Heavy extraction grants quick Cacao but risks sparking a Rival Coalition!
+          </div>
+          <div id="altepetl-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / VICTORY OVERLAY -->
+  <div id="gameover-overlay" class="modal-backdrop hidden">
+    <div class="codex-card">
+      <div id="gameover-crest" class="codex-crest">Chronicle of Tenochtitlan</div>
+      <h2 id="gameover-title" class="game-title" style="font-size: 34px;">Canals Run Dry</h2>
+      <p id="gameover-desc" class="game-subtitle"></p>
+      <div style="display:flex; justify-content:center; gap:20px; margin-bottom:20px;">
+        <div><div class="stat-label">Prosperity</div><div id="go-score" class="stat-val" style="font-size:24px;">0</div></div>
+        <div><div class="stat-label">Days Survived</div><div id="go-days" class="stat-val turq" style="font-size:24px;">1</div></div>
+        <div><div class="stat-label">Best Prosperity</div><div id="go-best" class="stat-val jade" style="font-size:24px;">0</div></div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button id="btn-continue" class="hud-btn secondary hidden" type="button">Continue Endless</button>
+        <button id="btn-restart" class="primary-cta" type="button">Rebuild Tenochtitlan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Orators of the Pnyx</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --terracotta: #C85A32;
+      --terracotta-dark: #8F3718;
+      --obsidian: #1B1612;
+      --obsidian-soft: rgba(27, 22, 18, 0.90);
+      --marble: #F5EFE2;
+      --marble-warm: #EAE0CC;
+      --ochre: #E4B45C;
+      --aegean: #2E6F9E;
+      --olive: #5B7A3B;
+      --sparta: #9E2A2B;
+      --ink: #231C16;
+      --border-gold: rgba(228, 180, 92, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1B1612;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic Attic-vase Greek key border pattern */
+    .meander-bar {
+      height: 6px;
+      width: 100%;
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--obsidian) 0px,
+        var(--obsidian) 8px,
+        var(--ochre) 8px,
+        var(--ochre) 12px,
+        var(--terracotta) 12px,
+        var(--terracotta) 20px,
+        var(--ochre) 20px,
+        var(--ochre) 24px
+      );
+      opacity: 0.92;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* TOP HUD */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, rgba(245, 239, 226, 0.95) 0%, rgba(234, 224, 204, 0.95) 100%);
+      border: 2px solid var(--obsidian);
+      box-shadow: 0 4px 14px rgba(15, 10, 6, 0.45), inset 0 0 0 2px rgba(200, 90, 50, 0.25);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .hud-dark-plate {
+      background: linear-gradient(180deg, rgba(35, 28, 22, 0.94) 0%, rgba(23, 18, 14, 0.96) 100%);
+      border: 2px solid var(--ochre);
+      color: var(--marble);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #season-badge {
+      display: flex;
+      flex-direction: column;
+      padding: 6px 12px;
+      min-width: 155px;
+    }
+
+    #season-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--obsidian);
+      letter-spacing: 0.3px;
+    }
+
+    #season-sub {
+      font-size: 12px;
+      color: var(--terracotta-dark);
+      font-weight: 700;
+    }
+
+    #meters-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 112px;
+      gap: 2px;
+    }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--obsidian);
+      white-space: nowrap;
+    }
+
+    .meter-track {
+      height: 8px;
+      background: rgba(27, 22, 18, 0.2);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(27, 22, 18, 0.35);
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .meter-fill.treasury { background: linear-gradient(90deg, #C68B2C, #E4B45C); }
+    .meter-fill.grain { background: linear-gradient(90deg, #5B7A3B, #8DB255); }
+    .meter-fill.fleet { background: linear-gradient(90deg, #21577E, #3E8AC2); }
+    .meter-fill.sparta { background: linear-gradient(90deg, #9E2A2B, #D9483B); }
+
+    .meter-item.danger .meter-head {
+      color: #9E2A2B;
+    }
+
+    #hud-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      background: var(--marble);
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      color: var(--obsidian);
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--ochre); }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* MIDDLE ROW: FACTION STRIP ON RIGHT + CHRONICLE TICKER */
+    #mid-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      padding: 8px 0;
+      min-height: 0;
+    }
+
+    #alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 340px;
+    }
+
+    .status-pill {
+      background: rgba(27, 22, 18, 0.88);
+      color: var(--marble);
+      border-left: 4px solid var(--ochre);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1.3;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .status-pill.crisis {
+      border-left-color: #E04B3E;
+      background: rgba(82, 20, 16, 0.92);
+    }
+
+    #faction-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 215px;
+    }
+
+    .faction-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      background: rgba(245, 239, 226, 0.92);
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .faction-card.exiled {
+      opacity: 0.72;
+      border-style: dashed;
+      border-color: var(--sparta);
+    }
+
+    .faction-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--obsidian);
+      background: var(--marble-warm);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .faction-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .faction-name {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .faction-leader {
+      font-size: 11px;
+      color: #5C4B3B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .faction-bar-track {
+      height: 6px;
+      background: rgba(27, 22, 18, 0.18);
+      border-radius: 3px;
+      margin-top: 3px;
+      overflow: hidden;
+    }
+
+    .faction-bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    /* BOTTOM DOCK */
+    #bottom-dock {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .dock-inner {
+      padding: 10px 14px 12px;
+    }
+
+    .dock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dock-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--obsidian);
+    }
+
+    .dock-hint {
+      font-size: 13px;
+      color: #554334;
+    }
+
+    /* Policy Cards Grid */
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .policy-card {
+      background: #FBF7EE;
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      padding: 9px 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      min-height: 112px;
+    }
+
+    .policy-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--terracotta);
+      box-shadow: 0 5px 14px rgba(200, 90, 50, 0.28);
+    }
+
+    .policy-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--obsidian);
+      color: var(--ochre);
+    }
+
+    .cat-tag.naval { background: var(--aegean); color: #fff; }
+    .cat-tag.grain { background: var(--olive); color: #fff; }
+    .cat-tag.festival { background: var(--terracotta); color: #fff; }
+    .cat-tag.sparta { background: var(--sparta); color: #fff; }
+
+    .cost-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--terracotta-dark);
+    }
+
+    .policy-name {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .policy-desc {
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: #46382B;
+    }
+
+    .policy-meta {
+      margin-top: auto;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #2B221A;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px solid rgba(27, 22, 18, 0.14);
+    }
+
+    /* Deliberation View */
+    .delib-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr 210px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .klepsydra-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(27, 22, 18, 0.08);
+      border: 1.5px solid rgba(27, 22, 18, 0.25);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .klepsydra-img {
+      width: 48px;
+      height: 76px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .klepsydra-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .water-pips {
+      display: flex;
+      gap: 5px;
+    }
+
+    .water-pip {
+      flex: 1;
+      height: 10px;
+      border-radius: 3px;
+      background: rgba(27, 22, 18, 0.18);
+      border: 1px solid var(--obsidian);
+      transition: background 0.25s ease;
+    }
+
+    .water-pip.full {
+      background: linear-gradient(90deg, #2E6F9E, #54A4D8);
+    }
+
+    .tactics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .tactic-btn {
+      min-height: 44px;
+      padding: 6px 9px;
+      background: #FBF7EE;
+      border: 1.5px solid var(--obsidian);
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+
+    .tactic-btn:hover:not(:disabled) {
+      background: #F3E5C8;
+      border-color: var(--terracotta);
+    }
+
+    .tactic-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .tactic-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .tactic-sub {
+      font-size: 11.5px;
+      color: #554334;
+    }
+
+    .vote-action-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(27, 22, 18, 0.08);
+      border: 1.5px solid rgba(27, 22, 18, 0.25);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .vote-bar-track {
+      height: 14px;
+      background: #9E2A2B;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1.5px solid var(--obsidian);
+      position: relative;
+    }
+
+    .vote-bar-yes {
+      height: 100%;
+      background: linear-gradient(90deg, #4B7A34, #7CB342);
+      transition: width 0.3s ease;
+    }
+
+    .vote-bar-mid {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--marble);
+    }
+
+    .primary-btn {
+      min-height: 44px;
+      padding: 9px 16px;
+      background: linear-gradient(180deg, #D9653B 0%, #B1451F 100%);
+      color: #FFF9EE;
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--obsidian);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.07); }
+    .primary-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--obsidian); }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      background: var(--marble);
+      color: var(--obsidian);
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover { background: var(--ochre); }
+
+    /* Ostracism Grid */
+    .ostracism-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .ostrakon-card {
+      background: #FBF7EE;
+      border: 2px solid var(--obsidian);
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      font-family: inherit;
+      color: var(--ink);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .ostrakon-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--terracotta);
+    }
+
+    .ostrakon-card img {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+    }
+
+    /* Result / Crisis Panel */
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .result-copy {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .result-badge.pass { background: var(--olive); color: #fff; }
+    .result-badge.fail { background: var(--sparta); color: #fff; }
+    .result-badge.ostracism { background: var(--terracotta); color: #fff; }
+
+    .civic-note {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: #4D3B2B;
+      background: rgba(228, 180, 92, 0.22);
+      border-left: 3px solid var(--terracotta);
+      padding: 4px 8px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* OVERLAYS: Title, Help, Game Over */
+    .fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(27, 22, 18, 0.45) 0%, rgba(16, 12, 9, 0.78) 100%);
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 580px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #F8F2E6 0%, #ECE1CB 100%);
+      border: 3px solid var(--obsidian);
+      border-radius: 10px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-body {
+      padding: 18px 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .title-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--terracotta-dark);
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: clamp(28px, 4.4vw, 42px);
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--obsidian);
+      text-align: center;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: #4A3B2D;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .rules-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: rgba(27, 22, 18, 0.06);
+      border: 1px solid rgba(27, 22, 18, 0.18);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .rules-list li strong {
+      color: var(--terracotta-dark);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .summary-stat {
+      background: rgba(27, 22, 18, 0.07);
+      border: 1px solid rgba(27, 22, 18, 0.2);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .summary-stat strong {
+      font-size: 16px;
+      color: var(--obsidian);
+    }
+
+    /* Compact Landscape Phone & Editor Pane Reflow */
+    @media (max-width: 900px) {
+      #faction-panel { width: 175px; }
+      .meter-item { min-width: 78px; }
+      .delib-layout { grid-template-columns: 180px 1fr 175px; gap: 8px; }
+      .ostracism-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer { padding: 5px 8px; }
+      #season-badge { padding: 4px 8px; min-width: 120px; }
+      #season-title { font-size: 13px; }
+      #season-sub { font-size: 11px; }
+      #meters-bar { padding: 4px 8px; gap: 7px; }
+      .meter-item { min-width: 72px; }
+      #faction-panel { flex-direction: row; width: auto; }
+      .faction-card { padding: 3px 6px; gap: 5px; }
+      .faction-avatar { width: 28px; height: 28px; }
+      .faction-leader { display: none; }
+      .dock-inner { padding: 6px 10px 8px; }
+      .policy-card { min-height: 82px; padding: 6px 8px; gap: 3px; }
+      .policy-desc { display: none; }
+      .klepsydra-img { width: 32px; height: 52px; }
+      .modal-body { padding: 12px 16px; gap: 8px; }
+      .rules-list { font-size: 12.5px; padding: 7px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-plate interactive" id="season-badge">
+        <div id="season-title">Year 1 · Spring</div>
+        <div id="season-sub">Session 1 / 12 · Ostracism in 3</div>
+      </div>
+
+      <div class="hud-plate interactive" id="meters-bar">
+        <div class="meter-item" id="meter-treasury">
+          <div class="meter-head"><span>Treasury</span><span id="val-treasury">60</span></div>
+          <div class="meter-track"><div class="meter-fill treasury" id="bar-treasury" style="width:60%"></div></div>
+        </div>
+        <div class="meter-item" id="meter-grain">
+          <div class="meter-head"><span>Grain</span><span id="val-grain">65</span></div>
+          <div class="meter-track"><div class="meter-fill grain" id="bar-grain" style="width:65%"></div></div>
+        </div>
+        <div class="meter-item" id="meter-fleet">
+          <div class="meter-head"><span>Fleet &amp; Trade</span><span id="val-fleet">60</span></div>
+          <div class="meter-track"><div class="meter-fill fleet" id="bar-fleet" style="width:60%"></div></div>
+        </div>
+        <div class="meter-item" id="meter-sparta">
+          <div class="meter-head"><span>Spartan Threat</span><span id="val-sparta">20</span></div>
+          <div class="meter-track"><div class="meter-fill sparta" id="bar-sparta" style="width:20%"></div></div>
+        </div>
+      </div>
+
+      <div id="hud-controls" class="interactive">
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-help" class="icon-btn" title="Civic Guide" aria-label="Civic Guide">?</button>
+      </div>
+    </div>
+
+    <!-- Middle Row: Alerts + Faction Panel -->
+    <div id="mid-row" class="hidden">
+      <div id="alert-stack"></div>
+      <div id="faction-panel" class="interactive"></div>
+    </div>
+
+    <!-- Bottom Assembly Dock -->
+    <div id="bottom-dock" class="hud-plate interactive hidden">
+      <div class="meander-bar"></div>
+      <div class="dock-inner" id="dock-content"></div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="fullscreen-overlay">
+    <div class="modal-card">
+      <div class="meander-bar"></div>
+      <div class="modal-body">
+        <div class="title-eyebrow">Athens · The Pnyx Hill · 5th Century BCE</div>
+        <h1 class="game-title">Orators of the Pnyx</h1>
+        <p class="title-sub">
+          Hold the bronze water-clock (<em>klepsydra</em>), build coalitions among Athenian citizens, and defend Direct Democracy against Spartan Oligarchy.
+        </p>
+        <ul class="rules-list">
+          <li><strong>Live Assembly:</strong> Propose policies, spend Klepsydra water measures on oratory tactics, and sway Merchants, Sailors, and Farmers.</li>
+          <li><strong>Grain &amp; Fleet:</strong> Populist festivals without grain security drain the Treasury; grain shortages spark Sailor wage demands; failed naval expeditions let Sparta seize land grain routes.</li>
+          <li><strong>Annual Ostracism:</strong> Every 4th season, citizens scratch names on pottery shards (<em>ostraka</em>). Banishing a leader boosts rivals, raises policy costs, and leaves a power vacuum.</li>
+        </ul>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div id="best-score-badge" style="font-size:13.5px; font-weight:700; color:#5A432D;">Best Legacy Score: —</div>
+          <button id="btn-start" class="primary-btn" style="min-width:210px;">Enter the Assembly</button>
+        </div>
+      </div>
+      <div class="meander-bar"></div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-overlay" class="fullscreen-overlay hidden">
+    <div class="modal-card">
+      <div class="meander-bar"></div>
+      <div class="modal-body">
+        <div class="title-eyebrow">Civic Guide · Direct Democracy vs. Oligarchy</div>
+        <h2 style="font-size:24px; text-align:center;">How the Pnyx Assembly Works</h2>
+        <ul class="rules-list">
+          <li><strong>Citizenship Limits:</strong> Only adult male Athenian citizens vote on the Pnyx. Resident foreigners (<em>metics</em>) fuel trade, while poorer citizen <em>thetes</em> row the trireme fleet and vote in force.</li>
+          <li><strong>Athens vs. Sparta:</strong> Athens debates budgets openly by citizen majority; Sparta rules via dual kings, five Ephors, and a 28-elder Gerousia. Consensus takes skill—but unity defeats tyranny.</li>
+          <li><strong>Survive 12 Seasons (3 Years):</strong> Keep Treasury &gt; 0, Grain &gt; 0, Fleet &gt; 0, and Spartan Threat &lt; 100 to earn a lasting democratic legacy.</li>
+        </ul>
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="btn-close-help" class="primary-btn">Return to Debate</button>
+        </div>
+      </div>
+      <div class="meander-bar"></div>
+    </div>
+  </div>
+
+  <!-- End-of-Term / Collapse Summary Overlay -->
+  <div id="gameover-overlay" class="fullscreen-overlay hidden">
+    <div class="modal-card">
+      <div class="meander-bar"></div>
+      <div class="modal-body" id="gameover-body"></div>
+      <div class="meander-bar"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

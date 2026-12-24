@@ -1,0 +1,81 @@
+{
+  "archivist_idle": {
+    "files": [
+      {
+        "type": "image",
+        "key": "archivist_idle__f000",
+        "url": "assets/archivist_idle/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f001",
+        "url": "assets/archivist_idle/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f002",
+        "url": "assets/archivist_idle/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f003",
+        "url": "assets/archivist_idle/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f004",
+        "url": "assets/archivist_idle/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f005",
+        "url": "assets/archivist_idle/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f006",
+        "url": "assets/archivist_idle/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f007",
+        "url": "assets/archivist_idle/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f008",
+        "url": "assets/archivist_idle/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f009",
+        "url": "assets/archivist_idle/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f010",
+        "url": "assets/archivist_idle/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f011",
+        "url": "assets/archivist_idle/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f012",
+        "url": "assets/archivist_idle/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_idle__f013",
+        "url": "assets/archivist_idle/frame_013.png"
+      },
+      {
+        "type": "animation",
+        "key": "archivist_idle__anims",
+        "url": "assets/archivist_idle/animation.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "archivist_lecture": {
+    "files": [
+      {
+        "type": "image",
+        "key": "archivist_lecture__f000",
+        "url": "assets/archivist_lecture/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f001",
+        "url": "assets/archivist_lecture/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f002",
+        "url": "assets/archivist_lecture/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f003",
+        "url": "assets/archivist_lecture/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f004",
+        "url": "assets/archivist_lecture/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f005",
+        "url": "assets/archivist_lecture/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f006",
+        "url": "assets/archivist_lecture/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f007",
+        "url": "assets/archivist_lecture/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f008",
+        "url": "assets/archivist_lecture/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f009",
+        "url": "assets/archivist_lecture/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f010",
+        "url": "assets/archivist_lecture/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f011",
+        "url": "assets/archivist_lecture/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f012",
+        "url": "assets/archivist_lecture/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f013",
+        "url": "assets/archivist_lecture/frame_013.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f014",
+        "url": "assets/archivist_lecture/frame_014.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f015",
+        "url": "assets/archivist_lecture/frame_015.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f016",
+        "url": "assets/archivist_lecture/frame_016.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f017",
+        "url": "assets/archivist_lecture/frame_017.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f018",
+        "url": "assets/archivist_lecture/frame_018.png"
+      },
+      {
+        "type": "image",
+        "key": "archivist_lecture__f019",
+        "url": "assets/archivist_lecture/frame_019.png"
+      },
+      {
+        "type": "animation",
+        "key": "archivist_lecture__anims",
+        "url": "assets/archivist_lecture/animation.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Scrolls of Alexandria</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --marble: #f8f1df;
+      --parchment: #f3e4c3;
+      --ink: #2a1f16;
+      --ink-soft: #5c4632;
+      --gold: #d4a13e;
+      --gold-bright: #f7d273;
+      --cobalt: #1f4c8f;
+      --cobalt-deep: #132c54;
+      --turquoise: #1d8a8a;
+      --terracotta: #b84a32;
+      --emerald: #2a7a52;
+      --danger: #c7362b;
+      --shadow: 0 8px 28px rgba(18, 12, 6, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #132c54;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking UI layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* TOP HUD BAR */
+    #hud-top {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: linear-gradient(180deg, rgba(25, 36, 56, 0.92), rgba(16, 24, 40, 0.94));
+      border: 1.5px solid rgba(226, 184, 96, 0.65);
+      border-radius: 10px;
+      padding: 6px 12px;
+      color: var(--marble);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1.2;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      color: #d6c5a3;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .hud-value {
+      color: var(--gold-bright);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .pressure-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 150px;
+    }
+
+    .pressure-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #e9d9b8;
+    }
+
+    .pressure-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(226, 184, 96, 0.4);
+    }
+
+    .pressure-fill {
+      height: 100%;
+      width: 15%;
+      background: linear-gradient(90deg, #3ea86b, #e3a73b, #d94632);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .pressure-fill.danger {
+      background: linear-gradient(90deg, #e05336, #ff2a1f);
+      box-shadow: 0 0 10px rgba(255, 68, 51, 0.8);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #e7bc5d, #b88329);
+      color: #1f140a;
+      border: 1.5px solid #fbe09a;
+      border-radius: 10px;
+      padding: 8px 14px;
+      min-height: 40px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-gold:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .btn-icon {
+      background: rgba(21, 31, 49, 0.92);
+      color: var(--gold-bright);
+      border: 1.5px solid rgba(226, 184, 96, 0.65);
+      border-radius: 10px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 10px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-icon:hover {
+      background: rgba(36, 52, 82, 0.96);
+    }
+
+    .badge-alert {
+      background: var(--danger);
+      color: #fff;
+      border-radius: 99px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* BOTTOM CONTEXT BAR / TOOLTIP */
+    #hud-bottom {
+      display: none;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #hud-bottom.visible {
+      display: flex;
+    }
+
+    #tooltip-card {
+      background: linear-gradient(180deg, rgba(248, 241, 223, 0.96), rgba(238, 223, 190, 0.96));
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 14px;
+      max-width: 390px;
+      box-shadow: var(--shadow);
+      color: var(--ink);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      pointer-events: none;
+    }
+
+    #tooltip-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cobalt-deep);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .region-tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .tooltip-body {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-soft);
+    }
+
+    #hint-banner {
+      background: rgba(19, 29, 46, 0.88);
+      border: 1.5px solid rgba(226, 184, 96, 0.55);
+      border-radius: 10px;
+      padding: 7px 13px;
+      color: #f4e8cd;
+      font-size: 13px;
+      max-width: 440px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      text-align: right;
+    }
+
+    /* OVERLAYS (Title, Discovery Card, Codex, Victory/Game Over) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 18, 34, 0.56);
+      backdrop-filter: blur(3px);
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .classical-card {
+      background: linear-gradient(180deg, #fbf4e3 0%, #f0dfb9 100%);
+      border: 3px solid var(--gold);
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(8, 12, 24, 0.6), inset 0 0 0 2px rgba(255, 250, 236, 0.7);
+      padding: 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      color: var(--ink);
+      position: relative;
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+
+    .card-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--cobalt);
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 10px;
+      color: var(--cobalt-deep);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .card-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 16px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .rule-item {
+      background: rgba(255, 252, 244, 0.72);
+      border: 1px solid rgba(184, 131, 41, 0.45);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .rule-item strong {
+      display: block;
+      color: var(--cobalt-deep);
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .btn-primary-cta {
+      background: linear-gradient(180deg, #ecc264, #b77f24);
+      color: #1f1308;
+      border: 2px solid #fff0be;
+      border-radius: 12px;
+      padding: 12px 28px;
+      min-height: 48px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(24, 15, 6, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary-cta:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary-cta {
+      background: rgba(31, 76, 143, 0.12);
+      color: var(--cobalt-deep);
+      border: 1.5px solid var(--cobalt);
+      border-radius: 12px;
+      padding: 10px 20px;
+      min-height: 44px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .discovery-regions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 14px;
+    }
+
+    .discovery-fact {
+      background: rgba(255, 252, 244, 0.84);
+      border-left: 4px solid var(--gold);
+      border-radius: 8px;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      color: var(--ink);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1px solid rgba(184, 131, 41, 0.45);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .stat-box .stat-num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--cobalt-deep);
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 12px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .codex-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      margin-bottom: 16px;
+    }
+
+    .codex-row {
+      background: rgba(255, 252, 244, 0.78);
+      border: 1.5px solid rgba(184, 131, 41, 0.45);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .codex-row.unlocked {
+      border-color: var(--emerald);
+      background: rgba(232, 248, 238, 0.9);
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact phone landscape adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-layer {
+        padding: 6px 8px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        font-size: 12.5px;
+        gap: 6px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      .pressure-wrap {
+        min-width: 115px;
+      }
+      .btn-gold {
+        padding: 6px 10px;
+        min-height: 36px;
+        font-size: 12.5px;
+      }
+      .btn-icon {
+        min-width: 36px;
+        min-height: 36px;
+        font-size: 13px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .classical-card {
+        padding: 12px 16px;
+        max-width: 640px;
+      }
+      .card-kicker {
+        font-size: 10.5px;
+        margin-bottom: 2px;
+      }
+      .card-title {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      .card-subtitle {
+        font-size: 12.5px;
+        line-height: 1.3;
+        margin-bottom: 8px;
+      }
+      .rules-grid {
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .rule-item {
+        padding: 5px 8px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .rule-item strong {
+        font-size: 12px;
+        margin-bottom: 1px;
+      }
+      .btn-primary-cta {
+        padding: 8px 20px;
+        min-height: 40px;
+        font-size: 15px;
+      }
+      #hint-banner {
+        font-size: 12px;
+        padding: 5px 10px;
+        max-width: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill interactive" id="pressure-pill" title="Political Pressure rises if ships leave uninspected or forged texts linger.">
+          <div class="pressure-wrap">
+            <div class="pressure-header">
+              <span>Political Pressure</span>
+              <span id="hud-pressure-pct">12%</span>
+            </div>
+            <div class="pressure-track">
+              <div class="pressure-fill" id="hud-pressure-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-pill interactive" id="breakthroughs-pill" style="cursor: pointer;" title="View Hellenistic Breakthrough recipes">
+          <span class="hud-label">Breakthroughs</span>
+          <span class="hud-value" id="hud-breakthroughs">0 / 4</span>
+        </div>
+
+        <div class="hud-pill">
+          <span class="hud-label">Prestige</span>
+          <span class="hud-value" id="hud-prestige">0</span>
+        </div>
+
+        <div class="hud-pill">
+          <span class="hud-label">Copyists</span>
+          <span class="hud-value" id="hud-copyists">3 / 3</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button class="btn-gold interactive" id="btn-lecture" type="button">
+          <span id="btn-lecture-text">Public Lecture</span>
+          <span class="badge-alert" id="lecture-forgery-badge" style="display:none;">!</span>
+        </button>
+        <button class="btn-icon interactive" id="btn-codex" type="button" title="Breakthrough Guide">Guide</button>
+        <button class="btn-icon interactive" id="btn-mute" type="button" title="Toggle Audio">Sound</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONTEXT BAR -->
+    <div id="hud-bottom">
+      <div id="tooltip-card">
+        <div class="tooltip-title" id="tooltip-title"></div>
+        <div class="tooltip-body" id="tooltip-body"></div>
+      </div>
+      <div id="hint-banner">Click a docked ship to dispatch a copyist, then catalog scrolls into Subject Wings!</div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div class="modal-backdrop visible" id="title-overlay">
+    <div class="classical-card">
+      <div class="card-kicker">Ptolemaic Alexandria • Hellenistic Era</div>
+      <h1 class="card-title">Scrolls of Alexandria</h1>
+      <p class="card-subtitle">
+        Lead the Great Library of Alexandria! Acquire scrolls from merchant ships across Greece, Egypt, Persia, and India, and blend regional knowledge to unlock epoch-making Hellenistic breakthroughs.
+      </p>
+      <div class="rules-grid">
+        <div class="rule-item">
+          <strong>1. Inspect Merchant Ships</strong>
+          Tap or click docked ships in the harbor to dispatch your copyists.
+        </div>
+        <div class="rule-item">
+          <strong>2. Catalog &amp; Combine</strong>
+          Carry or drag scrolls into the 4 Subject Wings to pair regional scholars.
+        </div>
+        <div class="rule-item">
+          <strong>3. Unlock Breakthroughs</strong>
+          Combine 2 authentic regional scrolls in a wing for discoveries—or mix mismatched subjects for Wildcards!
+        </div>
+        <div class="rule-item">
+          <strong>4. Debunk Forgeries</strong>
+          Watch for fake scrolls! Host a Public Lecture to expose forgeries and ease Political Pressure.
+        </div>
+      </div>
+      <div class="cta-row">
+        <button class="btn-primary-cta interactive" id="btn-start" type="button">Enter the Great Library</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BREAKTHROUGH DISCOVERY CARD MODAL -->
+  <div class="modal-backdrop" id="discovery-overlay">
+    <div class="classical-card">
+      <div class="card-kicker" id="discovery-kicker">Hellenistic Breakthrough Unlocked!</div>
+      <h2 class="card-title" id="discovery-title" style="font-size: clamp(24px, 3.6vw, 34px);">Earth's Circumference</h2>
+      <div class="discovery-regions" id="discovery-regions"></div>
+      <div class="discovery-fact" id="discovery-fact"></div>
+      <div class="cta-row">
+        <button class="btn-primary-cta interactive" id="btn-discovery-continue" type="button">Continue Curating</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUIDE / CODEX MODAL -->
+  <div class="modal-backdrop" id="codex-overlay">
+    <div class="classical-card">
+      <div class="card-kicker">Archivist's Compendium</div>
+      <h2 class="card-title" style="font-size: 28px;">Hellenistic Breakthroughs</h2>
+      <p class="card-subtitle" style="margin-bottom: 12px;">
+        Pair authentic scrolls from these regions in the matching wing—or mix any two mismatched authentic scrolls in a wing for a bonus Wildcard Discovery!
+      </p>
+      <div class="codex-list" id="codex-list"></div>
+      <div class="cta-row">
+        <button class="btn-primary-cta interactive" id="btn-codex-close" type="button">Back to Library</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / GAME OVER MODAL -->
+  <div class="modal-backdrop" id="gameover-overlay">
+    <div class="classical-card">
+      <div class="card-kicker" id="gameover-kicker">Golden Age of Alexandria</div>
+      <h2 class="card-title" id="gameover-title">Library Triumph!</h2>
+      <p class="card-subtitle" id="gameover-subtitle"></p>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num" id="stat-breakthroughs">0 / 4</div>
+          <div class="stat-lbl">Breakthroughs</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-prestige">0</div>
+          <div class="stat-lbl">Prestige</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="stat-forgeries">0</div>
+          <div class="stat-lbl">Debunked</div>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button class="btn-secondary-cta interactive" id="btn-endless" type="button" style="display:none;">Continue Endless</button>
+        <button class="btn-primary-cta interactive" id="btn-replay" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Aegean Supply Lines — Peloponnesian Strategy</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bronze-dark: #2a1e14;
+      --bronze-mid: #5a4026;
+      --bronze-gold: #c99c4d;
+      --bronze-light: #e7c882;
+      --parchment-bg: rgba(244, 234, 211, 0.95);
+      --parchment-panel: rgba(34, 25, 17, 0.92);
+      --ink-dark: #1d150e;
+      --ink-light: #f4ead3;
+      --ink-muted: #c8b89a;
+      --athens-blue: #2f6ca3;
+      --athens-glow: #58a2e0;
+      --sparta-red: #a93226;
+      --sparta-glow: #e05647;
+      --grain-gold: #d9a441;
+      --loyal-green: #4c9a5e;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1c150e;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-light);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Bronze Map Table Frame Border */
+    #bronze-frame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      border: 6px solid #4a341e;
+      box-shadow:
+        inset 0 0 0 2px rgba(201, 156, 77, 0.55),
+        inset 0 0 28px rgba(18, 12, 7, 0.72);
+    }
+
+    /* HUD Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .ui-interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Resource Bar */
+    #top-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-left: 44px; /* Keep clear of host Play button in top-left on mobile/embed */
+    }
+
+    .hud-plate {
+      background: linear-gradient(180deg, rgba(44, 32, 21, 0.94), rgba(27, 19, 12, 0.94));
+      border: 1.5px solid var(--bronze-gold);
+      border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(231, 200, 130, 0.25);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .season-badge {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .season-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--bronze-light);
+      letter-spacing: 0.03em;
+    }
+
+    .season-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .resources-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .res-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .res-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .res-label {
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .res-val {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink-light);
+    }
+
+    .res-val.danger {
+      color: #ff7b6b;
+    }
+
+    .res-delta {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .res-delta.pos { color: #7ad98e; }
+    .res-delta.neg { color: #ff8a7a; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-bronze {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink-light);
+      background: linear-gradient(180deg, #5d4227, #3a2716);
+      border: 1.5px solid var(--bronze-gold);
+      border-radius: 5px;
+      padding: 8px 12px;
+      min-height: 38px;
+      min-width: 40px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-bronze:hover:not(:disabled) {
+      filter: brightness(1.16);
+    }
+
+    .btn-bronze:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-bronze:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #2f6ca3, #1e476e);
+      border-color: #7cc0f7;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #993126, #661d16);
+      border-color: #e67c70;
+      color: #ffffff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #b88735, #7d581c);
+      border-color: #f3d794;
+      color: #1a120a;
+    }
+
+    /* Event Banner (below top HUD, non-overlapping) */
+    #event-banner-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+      pointer-events: none;
+    }
+
+    #event-banner {
+      background: rgba(30, 21, 14, 0.92);
+      border: 1px solid var(--bronze-gold);
+      border-radius: 5px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+      color: var(--bronze-light);
+      text-align: center;
+      max-width: 780px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Middle & Bottom Area */
+    #bottom-hud {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    /* Inspector Panel (Left Bottom) */
+    #inspector-panel {
+      width: 320px;
+      max-width: calc(100vw - 180px);
+      background: linear-gradient(180deg, rgba(40, 29, 19, 0.95), rgba(24, 17, 11, 0.96));
+      border: 1.5px solid var(--bronze-gold);
+      border-radius: 7px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .insp-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(201, 156, 77, 0.35);
+      padding-bottom: 4px;
+    }
+
+    .insp-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--bronze-light);
+    }
+
+    .insp-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: rgba(201, 156, 77, 0.2);
+      color: var(--bronze-light);
+    }
+
+    .insp-tag.loyal { background: rgba(76, 154, 94, 0.25); color: #8ee0a0; }
+    .insp-tag.unrest { background: rgba(217, 164, 65, 0.28); color: #f6ce74; }
+    .insp-tag.revolt, .insp-tag.defected, .insp-tag.sparta { background: rgba(169, 50, 38, 0.35); color: #ff988c; }
+    .insp-tag.athens { background: rgba(47, 108, 163, 0.35); color: #8ec9ff; }
+
+    .insp-desc {
+      font-size: 13px;
+      line-height: 1.35;
+      color: #e4d8be;
+    }
+
+    .insp-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 13px;
+    }
+
+    .insp-stat strong {
+      color: var(--bronze-light);
+    }
+
+    .insp-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .insp-actions .btn-bronze {
+      font-size: 12.5px;
+      padding: 6px 10px;
+      min-height: 36px;
+      flex: 1 1 auto;
+    }
+
+    /* Right Bottom Controls (End Season + Mini Legend / Log) */
+    #right-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    #log-box {
+      width: 260px;
+      background: rgba(26, 19, 12, 0.9);
+      border: 1px solid rgba(201, 156, 77, 0.55);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #dfd2b7;
+      max-height: 112px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      margin-bottom: 4px;
+      border-left: 2px solid var(--bronze-gold);
+      padding-left: 6px;
+    }
+
+    .log-entry.warn { border-left-color: #e05647; color: #ffb4aa; }
+    .log-entry.good { border-left-color: #5cb874; color: #b9efc6; }
+
+    #end-season-btn {
+      font-size: 16px;
+      padding: 11px 20px;
+      min-height: 46px;
+      letter-spacing: 0.03em;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(24, 17, 11, 0.42), rgba(14, 10, 6, 0.84));
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, rgba(44, 32, 20, 0.95), rgba(26, 18, 11, 0.97));
+      border: 2px solid var(--bronze-gold);
+      border-radius: 10px;
+      padding: 26px 32px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(231, 200, 130, 0.35);
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bronze-gold);
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      color: var(--bronze-light);
+      margin: 0 0 4px 0;
+      line-height: 1.1;
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.7);
+    }
+
+    .title-sub {
+      font-size: 16px;
+      color: #d6c5a3;
+      margin: 0 0 14px 0;
+    }
+
+    .title-blurb {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #e6dac2;
+      margin: 0 0 20px 0;
+      text-align: left;
+      background: rgba(16, 11, 7, 0.45);
+      border: 1px solid rgba(201, 156, 77, 0.3);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .title-buttons {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-buttons .btn-bronze {
+      min-height: 46px;
+      padding: 10px 24px;
+      font-size: 16px;
+    }
+
+    /* Modal (How to Play & Victory / Defeat) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(12, 9, 6, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: linear-gradient(180deg, rgba(44, 32, 20, 0.98), rgba(26, 18, 11, 0.98));
+      border: 2px solid var(--bronze-gold);
+      border-radius: 9px;
+      padding: 20px 24px;
+      max-width: 580px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--bronze-light);
+      margin: 0 0 10px 0;
+      border-bottom: 1px solid rgba(201, 156, 77, 0.4);
+      padding-bottom: 6px;
+    }
+
+    .modal-body {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #eadec7;
+    }
+
+    .modal-body ul {
+      margin: 8px 0 14px 0;
+      padding-left: 20px;
+    }
+
+    .modal-body li {
+      margin-bottom: 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Compact adjustments for phones & narrow editor panes */
+    @media (max-width: 900px) {
+      #top-hud {
+        gap: 6px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .res-label {
+        display: none;
+      }
+      #log-box {
+        display: none;
+      }
+      #inspector-panel {
+        width: 280px;
+        padding: 8px 10px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      .title-card {
+        padding: 14px 20px;
+      }
+      .title-blurb {
+        margin-bottom: 12px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      #event-banner {
+        font-size: 11px;
+        padding: 2px 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 92vw;
+      }
+      #inspector-panel {
+        width: 235px;
+        padding: 6px 8px;
+        gap: 4px;
+        max-height: 148px;
+        overflow-y: auto;
+      }
+      .insp-title {
+        font-size: 13.5px;
+      }
+      .insp-desc {
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .insp-stats {
+        font-size: 11.5px;
+      }
+      .insp-actions .btn-bronze {
+        font-size: 11.5px;
+        padding: 4px 8px;
+        min-height: 30px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="bronze-frame"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="top-hud">
+        <div class="hud-plate ui-interactive">
+          <div class="season-badge">
+            <span id="hud-season" class="season-title">Year 1 · Spring</span>
+            <span id="hud-campaign" class="season-sub">Season 1 / 12 · Hegemony 40/180</span>
+          </div>
+        </div>
+
+        <div class="hud-plate ui-interactive">
+          <div class="resources-row">
+            <div class="res-item" title="Silver Reserves (Tribute &amp; Fleet Upkeep)">
+              <span class="res-dot" style="background:#d9c48b;"></span>
+              <span class="res-label">Silver</span>
+              <span id="res-silver" class="res-val">90</span>
+            </div>
+            <div class="res-item" title="Grain Stores (Black Sea Route &amp; Long Walls Garrison)">
+              <span class="res-dot" style="background:#e5a93c;"></span>
+              <span class="res-label">Grain</span>
+              <span id="res-grain" class="res-val">85</span>
+            </div>
+            <div class="res-item" title="Manpower (Trireme Crews &amp; Hoplite Garrison)">
+              <span class="res-dot" style="background:#5ea8e6;"></span>
+              <span class="res-label">Manpower</span>
+              <span id="res-manpower" class="res-val">100</span>
+            </div>
+            <div class="res-item" title="Athens Long Walls Defense">
+              <span class="res-dot" style="background:#8ce09b;"></span>
+              <span class="res-label">Walls</span>
+              <span id="res-walls" class="res-val">100</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-actions ui-interactive">
+          <button id="btn-help" class="btn-bronze" type="button" title="How to Play">Rules</button>
+          <button id="btn-mute" class="btn-bronze" type="button" title="Toggle Sound">Sound: On</button>
+        </div>
+      </div>
+
+      <div id="event-banner-wrap">
+        <div id="event-banner" class="ui-interactive">Black Sea grain lane is open. Select a trireme or Delian island to issue orders.</div>
+      </div>
+    </div>
+
+    <div id="bottom-hud">
+      <div id="inspector-panel" class="ui-interactive">
+        <div class="insp-header">
+          <span id="insp-title" class="insp-title">Athens &amp; Long Walls</span>
+          <span id="insp-tag" class="insp-tag athens">Capital</span>
+        </div>
+        <div id="insp-desc" class="insp-desc">
+          Tap any hex, trireme, or Delian island to inspect loyalty, tribute, and fleet orders.
+        </div>
+        <div id="insp-stats" class="insp-stats"></div>
+        <div id="insp-actions" class="insp-actions"></div>
+      </div>
+
+      <div id="right-controls" class="ui-interactive">
+        <div id="log-box" aria-live="polite"></div>
+        <button id="end-season-btn" class="btn-bronze btn-gold" type="button">End Season ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Peloponnesian Supply Lines · Classical Strategy</div>
+      <h1 class="title-main">Aegean Supply Lines</h1>
+      <p class="title-sub">Athens' Delian Fleet vs. Sparta's Peloponnesian Phalanx</p>
+      <div class="title-blurb">
+        Command Athenian logistics across the Aegean bronze map table. Keep the <strong>Black Sea grain route</strong> open to feed the <strong>Long Walls</strong>, balance <strong>Delian League tribute</strong> against island revolts, and repel <strong>Spartan harvest raids</strong> without overextending your fleet or draining your silver.
+      </div>
+      <div class="title-buttons">
+        <button id="btn-start" class="btn-bronze btn-gold" type="button">Begin Campaign</button>
+        <button id="btn-title-help" class="btn-bronze" type="button">How to Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 class="modal-title">Strategos Briefing — How to Play</h2>
+      <div class="modal-body">
+        <p><strong>Goal:</strong> Preserve Athenian hegemony through <strong>12 Seasons (3 Years)</strong> or reach <strong>180 Hegemony</strong> without letting Athens' <strong>Long Walls Defense</strong> fall to 0.</p>
+        <ul>
+          <li><strong>Black Sea Grain Route (NE → Athens):</strong> The golden arrow path supplies Athens with Grain each season. If Spartan raiders occupy a lane hex, the route is blockaded! Intercept raiders with Athenian Triremes.</li>
+          <li><strong>Delian League Islands:</strong> Select Lesbos, Chios, Naxos, Samos, or Rhodes to adjust Tribute (<em>Light / Standard / Heavy</em>) or send Aid. Heavy tribute raises Silver but lowers Loyalty — below 15 sparks a <strong>Revolt</strong>, and ignored revolts <strong>Defect</strong> to Sparta!</li>
+          <li><strong>Naval Movement &amp; Overextension:</strong> Tap an Athenian Trireme, then tap any highlighted sea hex to sail. Operating far from Athens or loyal ports drains extra Silver and Manpower at season's end.</li>
+          <li><strong>Mutiny &amp; Desertion:</strong> Running out of <strong>Silver (0)</strong> causes naval <em>Mutiny</em>. Running out of <strong>Grain (0)</strong> causes Long Walls <em>Garrison Desertion</em>.</li>
+          <li><strong>Spartan Harvest Raids &amp; Seasonal Events:</strong> Each Spring &amp; Summer, Sparta's hoplites raid Attica and test the Long Walls. Watch for <em>Etesian Winds</em> and <em>Volcanic Ash Tremors</em>.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-close-help" class="btn-bronze btn-gold" type="button">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="go-title" class="modal-title">Athenian Hegemony Secured</h2>
+      <div id="go-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="btn-restart" class="btn-bronze btn-gold" type="button">New Campaign</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

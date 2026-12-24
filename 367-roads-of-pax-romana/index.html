@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Roads of Pax Romana</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --marble: #f6eedc;
+      --parchment: #ebd9b8;
+      --terracotta: #b84a32;
+      --terracotta-dark: #87301e;
+      --gold: #c9922c;
+      --gold-bright: #eab84d;
+      --ink: #2b1f17;
+      --ink-muted: #5d4a3a;
+      --olive: #566e3d;
+      --aegean: #246f8c;
+      --crimson: #b32828;
+      --panel-bg: rgba(246, 238, 220, 0.94);
+      --panel-border: #8c6a43;
+      --shadow: 0 6px 20px rgba(32, 20, 10, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1d5b73;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Imperial HUD */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: opacity 0.25s ease;
+    }
+
+    #top-hud.hidden {
+      display: none;
+    }
+
+    .hud-ledger {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-weight: 700;
+      font-size: 17px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.gold { color: #9a650c; }
+    .stat-value.olive { color: #3d5c24; }
+    .stat-value.crimson { color: var(--crimson); }
+
+    .meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 112px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .meter-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(93, 74, 58, 0.22);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(93, 74, 58, 0.35);
+    }
+
+    .meter-fill {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .meter-fill.pax { background: linear-gradient(90deg, #b88222, #e5b74b); }
+    .meter-fill.stability { background: linear-gradient(90deg, #4f7736, #7ea857); }
+    .meter-fill.stability.warn { background: linear-gradient(90deg, #b84a32, #e07638); }
+    .meter-fill.stability.danger { background: linear-gradient(90deg, #991f1f, #d63c3c); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 6px 11px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #fff8ea; }
+    .icon-btn:active { transform: translateY(1px); }
+    .icon-btn.active {
+      background: var(--terracotta);
+      color: #fff8ea;
+      border-color: var(--terracotta-dark);
+    }
+
+    /* Alert / Event Banner */
+    #alert-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      background: rgba(135, 48, 30, 0.94);
+      color: #fff6e6;
+      border: 2px solid var(--gold-bright);
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      box-shadow: var(--shadow);
+      text-align: center;
+      max-width: min(92vw, 560px);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    #alert-banner.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #alert-banner.info {
+      background: rgba(36, 111, 140, 0.94);
+    }
+
+    /* Bottom Engineering Toolbar */
+    #bottom-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.25s ease;
+    }
+
+    #bottom-hud.hidden {
+      display: none;
+    }
+
+    #guidance-strip {
+      background: rgba(43, 31, 23, 0.84);
+      color: #f6eedc;
+      border: 1px solid rgba(234, 184, 77, 0.55);
+      border-radius: 20px;
+      padding: 4px 16px;
+      font-size: 13px;
+      text-align: center;
+      max-width: min(94vw, 680px);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+    }
+
+    #tool-palette {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 7px;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+      max-width: 98vw;
+    }
+
+    .tool-btn {
+      position: relative;
+      min-width: 102px;
+      min-height: 48px;
+      padding: 5px 12px 5px 18px;
+      background: #f3e6cb;
+      border: 2px solid #a6865e;
+      border-radius: 7px;
+      color: var(--ink);
+      font-family: 'Spectral', Georgia, serif;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: #fff7e6;
+      border-color: var(--terracotta);
+    }
+
+    .tool-btn:active {
+      transform: translateY(1px);
+    }
+
+    .tool-btn.selected {
+      background: var(--terracotta);
+      color: #fff8ea;
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 2px rgba(234, 184, 77, 0.45);
+    }
+
+    .tool-btn .tool-title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .tool-btn .tool-cost {
+      font-size: 12px;
+      opacity: 0.88;
+      line-height: 1.1;
+    }
+
+    .tool-btn .tool-key {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.65;
+    }
+
+    /* Title & End Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(28, 20, 14, 0.34), rgba(20, 14, 10, 0.72));
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .roman-card {
+      background: linear-gradient(180deg, #faf3e4 0%, #eddcb9 100%);
+      border: 3px solid #7d5932;
+      outline: 2px solid rgba(234, 184, 77, 0.6);
+      outline-offset: -7px;
+      border-radius: 12px;
+      box-shadow: 0 18px 46px rgba(15, 9, 4, 0.55);
+      padding: 24px 28px;
+      max-width: min(92vw, 560px);
+      width: 100%;
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .title-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .surveyor-badge {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8ea 55%, #dfca9e 100%);
+      border: 3px solid var(--gold);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(40, 24, 10, 0.25);
+    }
+
+    .surveyor-badge img {
+      width: 94%;
+      height: 94%;
+      object-fit: contain;
+    }
+
+    .roman-subtitle {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      margin-bottom: 2px;
+    }
+
+    .roman-title {
+      font-size: clamp(26px, 4.2vw, 38px);
+      font-weight: 700;
+      line-height: 1.08;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .roman-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #463527;
+      margin: 10px 0 14px;
+    }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .pillar-box {
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid rgba(140, 106, 67, 0.45);
+      border-radius: 7px;
+      padding: 8px 9px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .pillar-box strong {
+      display: block;
+      color: var(--terracotta-dark);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      background: linear-gradient(180deg, #c9563c 0%, #9b3520 100%);
+      color: #fff9ec;
+      border: 2px solid var(--gold-bright);
+      border-radius: 8px;
+      padding: 12px 32px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      min-height: 48px;
+      box-shadow: 0 5px 14px rgba(100, 30, 14, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover { filter: brightness(1.07); }
+    .primary-cta:active { transform: translateY(1px); }
+
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-item {
+      background: rgba(255, 250, 238, 0.75);
+      border: 1px solid rgba(140, 106, 67, 0.45);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+
+    .summary-item span {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .summary-item strong {
+      font-size: 20px;
+      color: var(--ink);
+    }
+
+    /* Compact Phone Landscape Adjustments */
+    @media (max-height: 480px), (max-width: 860px) {
+      #ui-root { padding: 6px 8px; }
+      .hud-ledger { padding: 4px 10px; gap: 8px; }
+      .stat-value { font-size: 15px; }
+      .stat-label { font-size: 11px; }
+      .meter-wrap { min-width: 90px; }
+      .tool-btn { min-width: 84px; min-height: 44px; padding: 4px 8px 4px 16px; }
+      .tool-btn .tool-title { font-size: 13px; }
+      .tool-btn .tool-cost { font-size: 11px; }
+      #guidance-strip { font-size: 12px; padding: 3px 12px; }
+      .roman-card { padding: 14px 18px; }
+      .surveyor-badge { width: 64px; height: 64px; }
+      .roman-desc { font-size: 13px; margin: 6px 0 10px; }
+      .pillars-grid { gap: 6px; margin-bottom: 12px; }
+      .pillar-box { padding: 6px 7px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Imperial Ledger -->
+    <div id="top-hud" class="hidden">
+      <div class="hud-ledger interactive">
+        <div class="stat-pill" title="Imperial Treasury (Denarii)">
+          <div>
+            <div class="stat-label">Denarii</div>
+            <div class="stat-value gold" id="hud-denarii">180</div>
+          </div>
+        </div>
+
+        <div class="meter-wrap" title="Reach 100% Pax Romana Prosperity to win">
+          <div class="meter-header">
+            <span class="stat-label">Pax Romana</span>
+            <span class="stat-value olive" id="hud-pax">0%</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill pax" id="bar-pax" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="meter-wrap" title="Empire Stability — falls when cities riot">
+          <div class="meter-header">
+            <span class="stat-label">Stability</span>
+            <span class="stat-value" id="hud-stability">100%</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-fill stability" id="bar-stability" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="stat-pill" title="Connected &amp; Watered Provinces">
+          <div>
+            <div class="stat-label">Cities Supplied</div>
+            <div class="stat-value" id="hud-cities">1 / 5</div>
+          </div>
+        </div>
+
+        <div class="stat-pill" title="Imperial Year">
+          <div>
+            <div class="stat-label">Year</div>
+            <div class="stat-value" id="hud-year">27 BC</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions interactive">
+        <button id="btn-survey" class="icon-btn" type="button" title="Toggle Groma Elevation Contours (E)">Groma [E]</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause / Resume (Space)">Pause</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Mute / Unmute Audio (M)">Sound</button>
+      </div>
+    </div>
+
+    <!-- Contextual Alert Banner -->
+    <div id="alert-banner"></div>
+
+    <!-- Bottom Engineering Palette -->
+    <div id="bottom-hud" class="hidden">
+      <div id="guidance-strip">Select a tool below, then click or drag on the map to build Rome's imperial network.</div>
+      <div id="tool-palette" class="interactive">
+        <button class="tool-btn selected" data-tool="road" type="button">
+          <span class="tool-key">1</span>
+          <span class="tool-title">Pave Road</span>
+          <span class="tool-cost">12 Denarii</span>
+        </button>
+        <button class="tool-btn" data-tool="aqueduct" type="button">
+          <span class="tool-key">2</span>
+          <span class="tool-title">Aqueduct</span>
+          <span class="tool-cost">18 Denarii</span>
+        </button>
+        <button class="tool-btn" data-tool="repair" type="button">
+          <span class="tool-key">3</span>
+          <span class="tool-title">Repair</span>
+          <span class="tool-cost">10 Denarii</span>
+        </button>
+        <button class="tool-btn" data-tool="grain" type="button">
+          <span class="tool-key">4</span>
+          <span class="tool-title">Rush Grain</span>
+          <span class="tool-cost">30 Denarii</span>
+        </button>
+        <button class="tool-btn" data-tool="guards" type="button">
+          <span class="tool-key">5</span>
+          <span class="tool-title">Aux. Guards</span>
+          <span class="tool-cost">35 Denarii</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated world) -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="roman-card">
+      <div class="title-header">
+        <div class="surveyor-badge">
+          <img src="assets/sprites/surveyor_groma.png" alt="Roman Surveyor with Groma">
+        </div>
+        <div style="text-align:left">
+          <div class="roman-subtitle">Imperial Engineering &amp; Logistics</div>
+          <h1 class="roman-title">Roads of Pax Romana</h1>
+        </div>
+      </div>
+      <p class="roman-desc">
+        Sight through your wooden groma cross-staff and unite the empire from Britain to Syria.
+        Grade downhill stone aqueducts from mountain springs, pave direct trunk highways to Roma,
+        and keep provincial cities watered and fed through earthquakes and unrest.
+      </p>
+      <div class="pillars-grid">
+        <div class="pillar-box">
+          <strong>1. Grade Aqueducts</strong>
+          Route water downhill from springs (elev 4–5). Arches bridge valleys; uphill climbs stall!
+        </div>
+        <div class="pillar-box">
+          <strong>2. Pave Highways</strong>
+          Link cities to Roma with stone roads for fast trade carts and rich denarii customs.
+        </div>
+        <div class="pillar-box">
+          <strong>3. Quell Crises</strong>
+          Repair quake cracks, rush emergency grain, or march guards to calm rioting cities.
+        </div>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">Begin Imperial Survey</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden">
+    <div class="roman-card">
+      <div class="roman-subtitle" id="end-subtitle">Imperial Chronicle</div>
+      <h2 class="roman-title" id="end-title">Pax Romana Achieved!</h2>
+      <p class="roman-desc" id="end-desc">Two centuries of peace and prosperity flourish across the Mediterranean.</p>
+      <div class="stats-summary">
+        <div class="summary-item">
+          <span>Denarii Collected</span>
+          <strong id="end-denarii">0</strong>
+        </div>
+        <div class="summary-item">
+          <span>Roads &amp; Arches Built</span>
+          <strong id="end-built">0</strong>
+        </div>
+        <div class="summary-item">
+          <span>Cities Supplied</span>
+          <strong id="end-cities">0 / 5</strong>
+        </div>
+        <div class="summary-item">
+          <span>Riots Calmed</span>
+          <strong id="end-calmed">0</strong>
+        </div>
+      </div>
+      <button id="btn-restart" class="primary-cta" type="button">Survey New Empire</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
