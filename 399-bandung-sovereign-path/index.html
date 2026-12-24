@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Bandung: Sovereign Path</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'SpectralBold';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMonoBold';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #F4EBDC;
+      --cream-deep: #E8D9BF;
+      --terracotta: #C85A32;
+      --terracotta-dark: #9E3F1E;
+      --ochre: #E2A83B;
+      --ochre-dark: #B57F1F;
+      --teal: #1A5E63;
+      --teal-dark: #103F43;
+      --sage: #4D7C5F;
+      --crimson: #A62C2B;
+      --ink: #1F2428;
+      --ink-soft: #3B4248;
+      --paper-shadow: 0 6px 20px rgba(24, 20, 16, 0.28);
+      --font-display: 'SpectralBold', Georgia, serif;
+      --font-mono: 'SpaceMonoBold', monospace;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #E8DEC8;
+      font-family: var(--font-body);
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============ TOP HUD BAR ============ */
+    #hud-top {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .hud-plate {
+      background: rgba(244, 235, 220, 0.95);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 3px 3px 0 var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+    }
+
+    .year-badge {
+      background: var(--terracotta);
+      color: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 5px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 126px;
+    }
+
+    .year-badge .year-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .year-badge .year-value {
+      font-family: var(--font-display);
+      font-size: 24px;
+      line-height: 1.05;
+    }
+
+    .stats-strip {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 10px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 104px;
+      gap: 2px;
+    }
+
+    .stat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .stat-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .stat-bar {
+      width: 100%;
+      height: 7px;
+      background: rgba(31, 36, 40, 0.14);
+      border: 1px solid var(--ink);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .fill-sov { background: var(--teal); }
+    .fill-trust { background: var(--terracotta); }
+    .fill-trade { background: var(--ochre-dark); }
+    .fill-low { background: var(--crimson) !important; }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--ink-soft);
+      font-family: var(--font-mono);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--cream);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 2px 2px 0 var(--ink);
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .icon-btn:hover { background: var(--cream-deep); }
+    .icon-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+    #hud-top-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    /* ============ FLOATING STATUS TICKER ============ */
+    #status-banner {
+      align-self: center;
+      background: rgba(26, 94, 99, 0.94);
+      color: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 4px 14px;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      box-shadow: 2px 2px 0 var(--ink);
+      max-width: 680px;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+
+    /* ============ NATION DOSSIER POPOVER ============ */
+    #nation-popover {
+      position: fixed;
+      right: 16px;
+      top: 96px;
+      width: 280px;
+      max-width: calc(100vw - 32px);
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 12px 14px;
+      z-index: 20;
+    }
+
+    .popover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+    }
+
+    .popover-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .popover-region {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .popover-close {
+      background: transparent;
+      border: 1px solid var(--ink);
+      border-radius: 4px;
+      width: 28px;
+      height: 28px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .popover-desc {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink-soft);
+      margin: 0 0 10px 0;
+    }
+
+    .popover-tier {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      background: var(--ochre);
+      color: var(--ink);
+      border: 1px solid var(--ink);
+      margin-bottom: 10px;
+    }
+
+    /* ============ BOTTOM ACTION DOCK ============ */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .pillars-dock {
+      background: rgba(244, 235, 220, 0.96);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dock-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal-dark);
+      writing-mode: horizontal-tb;
+      margin-right: 2px;
+    }
+
+    .action-btn {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 5px;
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 6px 11px;
+      min-height: 46px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink);
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: #FFF8EC;
+      transform: translateY(-1px);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .action-btn .btn-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      line-height: 1.1;
+    }
+
+    .action-btn .btn-lvl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--teal);
+      color: var(--cream);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .action-btn .btn-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--terracotta-dark);
+    }
+
+    .turn-dock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(244, 235, 220, 0.96);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 8px 12px;
+    }
+
+    .ap-indicator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .ap-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .ap-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .ap-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--ochre);
+    }
+
+    .ap-dot.spent {
+      background: rgba(31, 36, 40, 0.18);
+    }
+
+    .primary-btn {
+      background: var(--terracotta);
+      color: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 5px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 10px 18px;
+      min-height: 46px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: #D9653B;
+    }
+
+    .primary-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .teal-btn {
+      background: var(--teal);
+      color: var(--cream);
+    }
+    .teal-btn:hover:not(:disabled) {
+      background: #217379;
+    }
+
+    /* ============ OVERLAYS & MODALS ============ */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(20, 26, 28, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .title-overlay {
+      background: radial-gradient(circle at center, rgba(20, 26, 28, 0.35), rgba(16, 28, 30, 0.72));
+    }
+
+    .poster-card {
+      background: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 8px 8px 0 var(--ink);
+      width: 100%;
+      max-width: 580px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .poster-stripe {
+      height: 12px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--terracotta) 0 28%,
+        var(--ochre) 28% 56%,
+        var(--teal) 56% 84%,
+        var(--sage) 84% 100%
+      );
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .poster-body {
+      padding: 20px 24px 22px;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--terracotta-dark);
+      margin-bottom: 4px;
+    }
+
+    .poster-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.4vw, 42px);
+      line-height: 1.05;
+      color: var(--ink);
+      margin: 0 0 8px 0;
+    }
+
+    .poster-subtitle {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 16px 0;
+    }
+
+    .howto-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .howto-item {
+      background: rgba(232, 217, 191, 0.6);
+      border: 1.5px solid var(--ink);
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+
+    .howto-item strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--teal-dark);
+      margin-bottom: 2px;
+    }
+
+    .howto-item span {
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .title-cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-cta-row .primary-btn {
+      font-size: 20px;
+      padding: 12px 28px;
+    }
+
+    .title-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    /* ============ EVENT / CRISIS / SUPERPOWER MODAL ============ */
+    .event-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 3px 9px;
+      border: 1.5px solid var(--ink);
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .badge-crisis { background: var(--crimson); color: var(--cream); }
+    .badge-superpower { background: var(--ochre); color: var(--ink); }
+    .badge-summit { background: var(--teal); color: var(--cream); }
+
+    .event-title {
+      font-family: var(--font-display);
+      font-size: 25px;
+      line-height: 1.15;
+      margin: 0 0 8px 0;
+    }
+
+    .event-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 0 16px 0;
+    }
+
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: #FFF9EF;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 11px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: #F4E6CE;
+      transform: translateY(-1px);
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .choice-label {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .choice-detail {
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .choice-effects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .eff-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--ink);
+    }
+
+    .eff-pos { background: #D7EBD9; color: #194A2A; }
+    .eff-neg { background: #F7D6D4; color: #7C1D1C; }
+    .eff-neu { background: #EFE3C6; color: #4A3A18; }
+
+    /* ============ DEBRIEF SUMMARY ============ */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .summary-box {
+      background: rgba(232, 217, 191, 0.7);
+      border: 1.5px solid var(--ink);
+      border-radius: 5px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .summary-box .s-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .summary-box .s-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--teal-dark);
+    }
+
+    /* ============ RESPONSIVE (820px EDITOR & 844x390 PHONE) ============ */
+    @media (max-width: 900px) {
+      #ui-root {
+        padding: 5px 8px;
+      }
+      .year-badge {
+        min-width: 84px;
+        padding: 3px 8px;
+      }
+      .year-badge .year-value {
+        font-size: 18px;
+      }
+      .hud-plate {
+        padding: 4px 8px;
+        gap: 8px;
+      }
+      .stat-item {
+        min-width: 74px;
+      }
+      .stat-name { font-size: 10px; }
+      .stat-val { font-size: 13px; }
+      .stat-sub { font-size: 10px; }
+      #status-banner {
+        font-size: 12px;
+        padding: 3px 10px;
+      }
+      .pillars-dock {
+        padding: 4px 6px;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .dock-label { display: none; }
+      .action-btn {
+        padding: 4px 7px;
+        min-height: 44px;
+      }
+      .action-btn .btn-top { font-size: 12px; gap: 4px; }
+      .action-btn .btn-lvl { font-size: 10px; padding: 1px 4px; }
+      .action-btn .btn-meta { font-size: 9.5px; }
+      .turn-dock {
+        padding: 4px 7px;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .primary-btn {
+        padding: 6px 11px;
+        font-size: 13px;
+        min-height: 44px;
+        white-space: nowrap;
+      }
+      #nation-popover {
+        top: 60px;
+        right: 8px;
+        width: 248px;
+        padding: 9px 11px;
+      }
+      .poster-body {
+        padding: 12px 16px 14px;
+      }
+      .howto-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .howto-item { padding: 5px 8px; }
+      .howto-item span { font-size: 11.5px; line-height: 1.25; }
+    }
+
+    @media (max-height: 440px) {
+      #status-banner { display: none; }
+      .overlay-backdrop { padding: 8px 14px; }
+      .poster-card { max-width: 640px; }
+      .poster-stripe { height: 8px; }
+      .poster-body { padding: 10px 16px 12px; }
+      .kicker { font-size: 10px; margin-bottom: 2px; }
+      .poster-title { font-size: 24px; margin-bottom: 4px; }
+      .poster-subtitle { margin-bottom: 8px; font-size: 12.5px; line-height: 1.3; }
+      .howto-grid { margin-bottom: 8px; gap: 5px; }
+      .howto-item strong { font-size: 10px; }
+      .howto-item span { font-size: 11px; line-height: 1.2; }
+      .title-cta-row .primary-btn { font-size: 15px; padding: 8px 20px; min-height: 44px; }
+      .event-desc { margin-bottom: 8px; font-size: 12.5px; }
+      .choice-btn { padding: 7px 10px; }
+      .summary-grid { margin: 8px 0 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <div id="hud-top-stack">
+      <!-- TOP HUD -->
+      <header id="hud-top" class="hidden">
+        <div class="year-badge interactive">
+          <span class="year-label">Bandung Era</span>
+          <span class="year-value" id="hud-year">1947</span>
+        </div>
+
+        <div class="hud-plate stats-strip interactive">
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">Sovereignty</span>
+              <span class="stat-val" id="hud-sov">72%</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill fill-sov" id="bar-sov" style="width:72%"></div></div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">Civic Trust</span>
+              <span class="stat-val" id="hud-trust">64%</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill fill-trust" id="bar-trust" style="width:64%"></div></div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">Treasury</span>
+              <span class="stat-val" id="hud-treasury">48</span>
+            </div>
+            <span class="stat-sub" id="hud-income">+18/yr</span>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">Trade Resil.</span>
+              <span class="stat-val" id="hud-trade">20</span>
+            </div>
+            <div class="stat-bar"><div class="stat-bar-fill fill-trade" id="bar-trade" style="width:20%"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-controls interactive">
+          <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">SFX</button>
+        </div>
+      </header>
+
+      <!-- CONTEXTUAL TICKER -->
+      <div id="status-banner" class="hidden">
+        Tap a nation on the Bandung Table to forge a regional pact, or invest in domestic pillars below.
+      </div>
+    </div>
+
+    <!-- SELECTED NATION DOSSIER POPOVER -->
+    <aside id="nation-popover" class="interactive hidden" aria-live="polite">
+      <div class="popover-header">
+        <div>
+          <div class="popover-region" id="pop-region">Maritime Asia</div>
+          <div class="popover-title" id="pop-name">Nusantara Republic</div>
+        </div>
+        <button id="pop-close" class="popover-close" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="popover-tier" id="pop-tier">Observing Delegate</div>
+      <p class="popover-desc" id="pop-desc"></p>
+      <button id="pop-action-btn" class="primary-btn teal-btn" style="width:100%" type="button">
+        Forge Trade Accord
+      </button>
+    </aside>
+
+    <!-- BOTTOM ACTION DOCK -->
+    <footer id="hud-bottom" class="hidden">
+      <div class="pillars-dock interactive">
+        <span class="dock-label">Domestic<br>Pillars</span>
+
+        <button id="btn-schools" class="action-btn" type="button">
+          <span class="btn-top">Schools <span class="btn-lvl" id="lvl-schools">Lv.1</span></span>
+          <span class="btn-meta" id="meta-schools">22 Tr · +6 Trust</span>
+        </button>
+
+        <button id="btn-clinics" class="action-btn" type="button">
+          <span class="btn-top">Rural Clinics <span class="btn-lvl" id="lvl-clinics">Lv.1</span></span>
+          <span class="btn-meta" id="meta-clinics">20 Tr · +7 Trust</span>
+        </button>
+
+        <button id="btn-industry" class="action-btn" type="button">
+          <span class="btn-top">ISI Industry <span class="btn-lvl" id="lvl-industry">Lv.1</span></span>
+          <span class="btn-meta" id="meta-industry">26 Tr · +8/yr</span>
+        </button>
+      </div>
+
+      <div class="turn-dock interactive">
+        <div class="ap-indicator">
+          <span class="ap-label">Actions</span>
+          <div class="ap-dots" id="ap-dots">
+            <span class="ap-dot"></span>
+            <span class="ap-dot"></span>
+          </div>
+        </div>
+        <button id="btn-next-year" class="primary-btn" type="button">Advance Year →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay-backdrop title-overlay interactive">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-body">
+        <div class="kicker">1947 — 1965 · Afro-Asian Diplomatic Table</div>
+        <h1 class="poster-title">Bandung: Sovereign Path</h1>
+        <p class="poster-subtitle">
+          Represent a newly independent republic from decolonization through the 1955 Bandung Summit.
+          Build schools, clinics, and self-reliant industry while forging Non-Aligned regional pacts.
+        </p>
+        <div class="howto-grid">
+          <div class="howto-item">
+            <strong>1. Domestic Pillars</strong>
+            <span>Invest Treasury in Schools, Rural Clinics, and Industry to grow Civic Trust &amp; income.</span>
+          </div>
+          <div class="howto-item">
+            <strong>2. Bandung Pacts</strong>
+            <span>Tap partner nations on the table to light up trade corridors without losing Sovereignty.</span>
+          </div>
+          <div class="howto-item">
+            <strong>3. Cold War Offers</strong>
+            <span>Superpower aid brings fast cash with political strings. Decline to guard Non-Alignment.</span>
+          </div>
+          <div class="howto-item">
+            <strong>4. Reach 1965</strong>
+            <span>Keep Sovereignty &amp; Civic Trust above 0% through local crisis committees to win.</span>
+          </div>
+        </div>
+        <div class="title-cta-row">
+          <button id="btn-start" class="primary-btn" type="button">Take Your Seat</button>
+          <span class="title-hint" id="title-hint">Click or tap map &amp; dossiers to play</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EVENT / CRISIS / SUPERPOWER MODAL -->
+  <div id="event-overlay" class="overlay-backdrop interactive hidden" role="dialog" aria-modal="true">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-body">
+        <span class="event-badge badge-crisis" id="event-badge">Domestic Crisis</span>
+        <h2 class="event-title" id="event-title">Constitutional Drafting Deadlock</h2>
+        <p class="event-desc" id="event-desc"></p>
+        <div class="choices-list" id="event-choices"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY / DEFEAT DEBRIEF MODAL -->
+  <div id="end-overlay" class="overlay-backdrop interactive hidden" role="dialog" aria-modal="true">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="poster-body">
+        <div class="kicker" id="end-kicker">1965 Diplomatic Debrief</div>
+        <h2 class="poster-title" id="end-title">Architect of Non-Alignment</h2>
+        <p class="poster-subtitle" id="end-desc"></p>
+        <div class="summary-grid" id="end-summary"></div>
+        <div class="title-cta-row">
+          <button id="btn-play-again" class="primary-btn" type="button">Play Again</button>
+          <span class="title-hint" id="end-rank-note">Bandung Charter Archived</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

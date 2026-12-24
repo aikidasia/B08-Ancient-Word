@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Interwar Shockwave — 1930s Global Depression Contagion</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="on-title">
+    <!-- Top Art-Deco Command Bar -->
+    <header id="top-bar" class="deco-bar">
+      <div class="bar-group brand-group">
+        <div class="emblem-diamond" aria-hidden="true"></div>
+        <div class="date-block">
+          <span class="micro-label">GENEVA DESK</span>
+          <span id="hud-date" class="mono-readout date-val">OCT 1929</span>
+        </div>
+        <div class="speed-controls" role="group" aria-label="Simulation speed">
+          <button id="btn-pause" class="deco-btn icon-btn" title="Pause / Resume (Space)" aria-label="Pause or resume">❚❚</button>
+          <button id="btn-speed-1" class="deco-btn speed-btn active" title="Normal Speed (1)">1×</button>
+          <button id="btn-speed-2" class="deco-btn speed-btn" title="Fast Speed (2)">2×</button>
+        </div>
+      </div>
+
+      <div class="bar-group metrics-group">
+        <div class="metric-pill" title="Global Trade Volume Index (Oct 1929 = 100)">
+          <span class="micro-label">WORLD TRADE</span>
+          <span id="hud-trade" class="mono-readout metric-val">100</span>
+        </div>
+        <div class="metric-pill" title="Global Average Unemployment Rate">
+          <span class="micro-label">UNEMPLOYMENT</span>
+          <span id="hud-unemp" class="mono-readout metric-val">6.8%</span>
+        </div>
+        <div class="metric-pill" title="Global Political Stability Index">
+          <span class="micro-label">STABILITY</span>
+          <span id="hud-stability" class="mono-readout metric-val">78</span>
+        </div>
+        <div class="metric-pill influence-pill" title="League Diplomatic Influence (used to shift national policies)">
+          <span class="micro-label">INFLUENCE</span>
+          <span id="hud-influence" class="mono-readout metric-val">100</span>
+        </div>
+      </div>
+
+      <div class="bar-group utility-group">
+        <button id="btn-mute" class="deco-btn icon-btn" title="Toggle Audio (M)" aria-label="Toggle audio">🔊</button>
+        <button id="btn-reset" class="deco-btn" title="Restart 1929 Simulation">RESET</button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Workspace -->
+    <main id="workspace">
+      <!-- Interactive Art-Deco World Map Canvas -->
+      <section id="map-stage" aria-label="Global trade and contagion map">
+        <canvas id="map-canvas"></canvas>
+
+        <!-- Subtle floating map legend (bottom-left of map) -->
+        <div id="map-legend" class="map-legend">
+          <span class="legend-item"><i class="swatch swatch-good"></i>Healthy Trade</span>
+          <span class="legend-item"><i class="swatch swatch-warn"></i>Strained</span>
+          <span class="legend-item"><i class="swatch swatch-crit"></i>Tariff Wall / Freeze</span>
+        </div>
+
+        <!-- Alert Toast for dynamic shifts -->
+        <div id="alert-toast" class="alert-toast hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Right Parchment Nation Dossier & Policy Levers -->
+      <aside id="dossier-panel" class="parchment-panel" aria-label="Selected nation policy dossier">
+        <div class="dossier-header">
+          <div class="nation-tabs" id="nation-tabs" role="tablist" aria-label="Select nation"></div>
+          <div class="nation-title-row">
+            <div>
+              <h2 id="dossier-name" class="nation-name">United States</h2>
+              <p id="dossier-role" class="nation-role">Global Creditor &amp; Industrial Core</p>
+            </div>
+            <span id="dossier-badge" class="status-badge">STABLE</span>
+          </div>
+        </div>
+
+        <!-- Crisp Barometers -->
+        <div class="barometers-grid">
+          <div class="barometer-card">
+            <div class="baro-head">
+              <span class="baro-label">UNEMPLOYMENT</span>
+              <span id="baro-unemp-val" class="baro-num">5.0%</span>
+            </div>
+            <div class="baro-track"><div id="baro-unemp-fill" class="baro-fill fill-warn"></div></div>
+          </div>
+          <div class="barometer-card">
+            <div class="baro-head">
+              <span class="baro-label">STABILITY</span>
+              <span id="baro-stab-val" class="baro-num">84</span>
+            </div>
+            <div class="baro-track"><div id="baro-stab-fill" class="baro-fill fill-good"></div></div>
+          </div>
+          <div class="barometer-card">
+            <div class="baro-head">
+              <span class="baro-label">TRADE OUTPUT</span>
+              <span id="baro-trade-val" class="baro-num">100</span>
+            </div>
+            <div class="baro-track"><div id="baro-trade-fill" class="baro-fill fill-gold"></div></div>
+          </div>
+        </div>
+
+        <!-- Policy Levers -->
+        <div class="levers-section">
+          <div class="section-rule">
+            <span>POLICY LEVERS</span>
+            <span class="cost-hint">10 INF / SHIFT</span>
+          </div>
+
+          <div class="lever-group" data-lever="tariff">
+            <div class="lever-header">
+              <span class="lever-name">1. Tariff Policy</span>
+              <span id="hint-tariff" class="lever-effect">Balanced trade flow</span>
+            </div>
+            <div class="lever-switches" id="switches-tariff">
+              <button class="lever-btn" data-val="open">Open Trade</button>
+              <button class="lever-btn" data-val="moderate">Moderate</button>
+              <button class="lever-btn" data-val="wall">Tariff Wall</button>
+            </div>
+          </div>
+
+          <div class="lever-group" data-lever="monetary">
+            <div class="lever-header">
+              <span class="lever-name">2. Gold Standard</span>
+              <span id="hint-monetary" class="lever-effect">Deflationary peg</span>
+            </div>
+            <div class="lever-switches" id="switches-monetary">
+              <button class="lever-btn" data-val="gold">Rigid Gold</button>
+              <button class="lever-btn" data-val="managed">Managed</button>
+              <button class="lever-btn" data-val="devalue">Off Gold</button>
+            </div>
+          </div>
+
+          <div class="lever-group" data-lever="fiscal">
+            <div class="lever-header">
+              <span class="lever-name">3. Fiscal Policy</span>
+              <span id="hint-fiscal" class="lever-effect">Balanced budget</span>
+            </div>
+            <div class="lever-switches" id="switches-fiscal">
+              <button class="lever-btn" data-val="austerity">Austerity</button>
+              <button class="lever-btn" data-val="neutral">Neutral</button>
+              <button class="lever-btn" data-val="works">Public Works</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contagion / Exposure Note -->
+        <div id="dossier-brief" class="dossier-brief">
+          Wall Street credit contraction threatens transatlantic loans to Germany and commodity demand across Latin America.
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Art-Deco Ticker-Tape Ribbon -->
+    <footer id="ticker-bar" class="ticker-bar" aria-label="Live economic wire">
+      <div class="ticker-tag">WIRE</div>
+      <div class="ticker-viewport">
+        <div id="ticker-track" class="ticker-track"></div>
+      </div>
+    </footer>
+
+    <!-- Title / Briefing Overlay (over live animated world map) -->
+    <div id="title-overlay" class="modal-backdrop">
+      <div class="deco-modal title-modal">
+        <div class="deco-corner tl"></div><div class="deco-corner tr"></div>
+        <div class="deco-corner bl"></div><div class="deco-corner br"></div>
+        <div class="modal-kicker">LEAGUE OF NATIONS ECONOMIC INTELLIGENCE · GENEVA</div>
+        <h1 class="game-title">INTERWAR SHOCKWAVE</h1>
+        <p class="game-subtitle">1929–1936 Global Depression Contagion Simulation</p>
+        <div class="deco-divider"><span>◆</span></div>
+        <p class="briefing-copy">
+          Black Tuesday has struck Wall Street. As credit recalls race toward Germany, commodity prices crash, and nations debate Smoot-Hawley tariff walls, test rival economic policies across five linked economies to prevent a global collapse.
+        </p>
+        <div class="howto-grid">
+          <div class="howto-item">
+            <span class="howto-num">I</span>
+            <div><strong>Select Nations</strong> on the Atlantic map to inspect unemployment, stability, and trade arcs.</div>
+          </div>
+          <div class="howto-item">
+            <span class="howto-num">II</span>
+            <div><strong>Test Policy Levers</strong>: Open Trade vs. Tariff Walls, Rigid Gold vs. Devaluation, Austerity vs. Public Works.</div>
+          </div>
+          <div class="howto-item">
+            <span class="howto-num">III</span>
+            <div><strong>Survive to Dec 1936</strong> while keeping World Trade alive and preventing cascading government collapses.</div>
+          </div>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="primary-brass-btn">BEGIN 1929 SIMULATION</button>
+          <span id="best-score-badge" class="best-score-badge hidden"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Art-Deco Telegram Dispatch Modal -->
+    <div id="dispatch-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dispatch-title">
+      <div class="deco-modal telegram-modal">
+        <div class="telegram-header">
+          <span class="telegram-stamp">URGENT TELEGRAPH · GENEVA WIRE</span>
+          <span id="dispatch-date" class="telegram-date">JUN 1930</span>
+        </div>
+        <h2 id="dispatch-title" class="telegram-title">Smoot-Hawley Tariff Bill</h2>
+        <p id="dispatch-body" class="telegram-body"></p>
+        <div id="dispatch-choices" class="dispatch-choices"></div>
+      </div>
+    </div>
+
+    <!-- 1936 League of Nations Report Card Modal -->
+    <div id="report-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-verdict">
+      <div class="deco-modal report-modal">
+        <div class="deco-corner tl"></div><div class="deco-corner tr"></div>
+        <div class="deco-corner bl"></div><div class="deco-corner br"></div>
+        <div class="modal-kicker" id="report-kicker">LEAGUE OF NATIONS · 1936 FINAL REPORT CARD</div>
+        <div class="report-hero">
+          <div id="report-grade" class="report-grade">A</div>
+          <div class="report-headline-wrap">
+            <h2 id="report-verdict" class="report-verdict">Coordinated Recovery</h2>
+            <p id="report-summary" class="report-summary"></p>
+          </div>
+        </div>
+        <div class="report-stats-grid">
+          <div class="report-stat">
+            <span class="micro-label">FINAL WORLD TRADE</span>
+            <span id="rep-trade" class="mono-readout">88</span>
+          </div>
+          <div class="report-stat">
+            <span class="micro-label">FINAL UNEMPLOYMENT</span>
+            <span id="rep-unemp" class="mono-readout">11.2%</span>
+          </div>
+          <div class="report-stat">
+            <span class="micro-label">INTACT GOVERNMENTS</span>
+            <span id="rep-govs" class="mono-readout">5 / 5</span>
+          </div>
+          <div class="report-stat">
+            <span class="micro-label">ANALYST SCORE</span>
+            <span id="rep-score" class="mono-readout">840</span>
+          </div>
+        </div>
+        <div id="report-lesson" class="report-lesson"></div>
+        <div class="title-actions">
+          <button id="btn-play-again" class="primary-brass-btn">PLAY AGAIN (1929)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

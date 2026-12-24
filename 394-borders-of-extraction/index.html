@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Borders of Extraction — 19th-Century Historical Cartography Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment-bg: rgba(244, 236, 218, 0.94);
+      --parchment-dark: rgba(229, 217, 192, 0.96);
+      --ink-primary: #271e15;
+      --ink-secondary: #574636;
+      --ink-muted: #7a6855;
+      --border-brass: #9e7f4f;
+      --border-ink: rgba(68, 52, 36, 0.38);
+      --accent-crimson: #9e2f28;
+      --accent-crimson-dark: #781f1a;
+      --accent-teal: #246662;
+      --accent-teal-dark: #194c49;
+      --accent-ochre: #b87e28;
+      --accent-olive: #516b3b;
+      --shadow-card: 0 6px 20px rgba(28, 19, 10, 0.28);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #dfd2b6;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-primary);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    /* Engraved Cartographer Panel */
+    .atlas-panel {
+      background: var(--parchment-bg);
+      border: 1.5px solid var(--border-brass);
+      box-shadow: inset 0 0 0 2px rgba(158, 127, 79, 0.18), var(--shadow-card);
+      border-radius: 4px;
+      color: var(--ink-primary);
+    }
+
+    /* TOP TELEMETRY BAR */
+    #top-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 12px;
+      flex-wrap: wrap;
+    }
+    #top-bar.visible {
+      display: flex;
+    }
+
+    .theater-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .year-stamp {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      background: var(--ink-primary);
+      color: #f4ecda;
+      padding: 3px 9px;
+      border-radius: 3px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+    .theater-title-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .theater-name {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .epoch-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .metrics-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .metric-pill {
+      display: flex;
+      flex-direction: column;
+      min-width: 72px;
+    }
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--ink-secondary);
+      font-weight: 700;
+    }
+    .metric-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .mini-bar {
+      width: 68px;
+      height: 5px;
+      background: rgba(39, 30, 21, 0.14);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .demand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border-ink);
+    }
+    .demand-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: rgba(255, 250, 240, 0.7);
+      border: 1px solid var(--border-ink);
+      padding: 3px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      min-height: 36px;
+      border: 1.5px solid var(--border-brass);
+      background: #f8f2e4;
+      color: var(--ink-primary);
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, transform 0.08s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: #efe3c8;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent-crimson);
+      border-color: var(--accent-crimson-dark);
+      color: #fdf8ee;
+    }
+    .btn-primary:hover {
+      background: var(--accent-crimson-dark);
+    }
+    .btn-teal {
+      background: var(--accent-teal);
+      border-color: var(--accent-teal-dark);
+      color: #fdf8ee;
+    }
+    .btn-teal:hover {
+      background: var(--accent-teal-dark);
+    }
+    .btn-icon {
+      min-width: 36px;
+      padding: 6px 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+    }
+
+    /* MIDDLE PLAY AREA (LEFT DOCK + RIGHT INSPECTOR) */
+    #mid-row {
+      flex: 1;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 8px 0;
+      min-height: 0;
+      position: relative;
+    }
+    #mid-row.visible {
+      display: flex;
+    }
+
+    #left-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 215px;
+      width: 205px;
+    }
+
+    .dock-section {
+      padding: 8px 10px;
+    }
+    .dock-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--ink-secondary);
+      border-bottom: 1px solid var(--border-ink);
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .layer-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      padding: 5px 6px;
+      margin-bottom: 3px;
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      cursor: pointer;
+      text-align: left;
+    }
+    .layer-toggle:hover {
+      background: rgba(158, 127, 79, 0.14);
+    }
+    .layer-toggle.active {
+      background: rgba(158, 127, 79, 0.22);
+      border-color: rgba(158, 127, 79, 0.55);
+    }
+    .layer-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      border: 1px solid rgba(39, 30, 21, 0.45);
+    }
+    .layer-status {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--ink-secondary);
+    }
+
+    .mode-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mode-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      min-height: 34px;
+    }
+    .mode-btn.active-inspect {
+      background: #271e15;
+      color: #f4ecda;
+      border-color: #271e15;
+    }
+    .mode-btn.active-extractive {
+      background: var(--accent-crimson);
+      color: #fdf8ee;
+      border-color: var(--accent-crimson-dark);
+    }
+    .mode-btn.active-local {
+      background: var(--accent-teal);
+      color: #fdf8ee;
+      border-color: var(--accent-teal-dark);
+    }
+
+    /* RIGHT INSPECTOR DRAWER */
+    #right-panel {
+      width: 292px;
+      max-height: calc(100dvh - 148px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .inspector-tabs {
+      display: flex;
+      border-bottom: 1.5px solid var(--border-brass);
+      background: var(--parchment-dark);
+    }
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 8px 6px;
+      cursor: pointer;
+      color: var(--ink-secondary);
+      border-bottom: 2.5px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--ink-primary);
+      background: var(--parchment-bg);
+      border-bottom-color: var(--accent-crimson);
+    }
+    #inspector-body {
+      padding: 10px 12px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+    .insp-heading {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 2px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .insp-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 8px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(68, 52, 36, 0.2);
+      font-size: 12.5px;
+    }
+    .stat-mono {
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .action-card {
+      padding: 7px 9px;
+      background: rgba(255, 251, 242, 0.72);
+      border: 1px solid var(--border-ink);
+      border-radius: 3px;
+    }
+    .action-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+    .action-card-desc {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+    .quota-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 5px;
+    }
+    .quota-btn {
+      padding: 5px 4px;
+      font-size: 11.5px;
+      min-height: 30px;
+    }
+    .quota-btn.active {
+      background: var(--ink-primary);
+      color: #f4ecda;
+      border-color: var(--ink-primary);
+    }
+
+    /* BOTTOM DISPATCH BAR */
+    #bottom-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    #bottom-bar.visible {
+      display: flex;
+    }
+    #dispatch-text {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 700;
+    }
+    .dispatch-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: var(--accent-ochre);
+      color: #fffaf0;
+      padding: 2px 6px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* TITLE OVERLAY */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(39, 30, 21, 0.32) 0%, rgba(28, 20, 13, 0.62) 100%);
+      padding: 16px;
+      pointer-events: auto;
+    }
+    #title-overlay.hidden {
+      display: none;
+    }
+    .title-card {
+      max-width: 780px;
+      width: 100%;
+      padding: 24px 28px;
+      text-align: center;
+      position: relative;
+      background: rgba(246, 239, 222, 0.96);
+    }
+    .title-ornament {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: var(--accent-crimson);
+      margin-bottom: 6px;
+    }
+    .title-main {
+      font-size: clamp(28px, 4.2vw, 44px);
+      font-weight: 700;
+      margin: 0 0 6px 0;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+    .title-sub {
+      font-size: 15px;
+      color: var(--ink-secondary);
+      margin: 0 auto 18px auto;
+      max-width: 600px;
+      line-height: 1.4;
+    }
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .scenario-card {
+      padding: 11px 12px;
+      border: 1.5px solid var(--border-ink);
+      background: rgba(255, 251, 242, 0.78);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .scenario-card:hover {
+      background: #fff9eb;
+      border-color: var(--border-brass);
+    }
+    .scenario-card.selected {
+      border-color: var(--accent-crimson);
+      background: #fff6e6;
+      box-shadow: inset 0 0 0 1px var(--accent-crimson);
+    }
+    .sc-era {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10.5px;
+      color: var(--accent-crimson);
+      font-weight: 700;
+    }
+    .sc-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 2px 0 4px 0;
+    }
+    .sc-desc {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.32;
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #start-btn {
+      font-size: 17px;
+      padding: 11px 28px;
+      min-height: 46px;
+      letter-spacing: 0.6px;
+    }
+
+    /* MODALS (LEGEND & REPORT) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(28, 20, 13, 0.64);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      max-width: 640px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-brass);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .legend-item {
+      padding: 8px 10px;
+      background: rgba(255, 251, 242, 0.72);
+      border: 1px solid var(--border-ink);
+      border-radius: 3px;
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+    .report-grade {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent-crimson);
+      margin: 6px 0;
+    }
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .report-stat-box {
+      padding: 8px 10px;
+      background: rgba(255, 251, 242, 0.8);
+      border: 1px solid var(--border-ink);
+      border-radius: 3px;
+    }
+    .report-stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+    }
+    .report-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* COMPACT / MOBILE RESPONSIVE REFINEMENTS */
+    #mobile-drawer-toggle {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .demand-cluster {
+        display: none;
+      }
+      #left-dock {
+        width: 172px;
+      }
+      #right-panel {
+        width: 248px;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+      .title-card {
+        padding: 14px 16px;
+        max-height: 92dvh;
+        overflow-y: auto;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #title-overlay {
+        padding: 8px 12px;
+      }
+      .title-card {
+        padding: 10px 16px;
+        max-width: 760px;
+      }
+      .title-ornament {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+      .title-main {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      .title-sub {
+        font-size: 12px;
+        margin-bottom: 10px;
+        line-height: 1.3;
+      }
+      .scenario-grid {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .scenario-card {
+        padding: 7px 9px;
+      }
+      .sc-era {
+        font-size: 9.5px;
+      }
+      .sc-name {
+        font-size: 13px;
+        margin: 1px 0 2px 0;
+      }
+      .sc-desc {
+        font-size: 11px;
+        line-height: 1.24;
+      }
+      #start-btn {
+        font-size: 14px;
+        padding: 7px 20px;
+        min-height: 38px;
+      }
+    }
+
+    @media (max-width: 720px), (max-height: 460px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      #top-bar {
+        padding: 5px 8px;
+        gap: 6px;
+      }
+      .year-stamp {
+        font-size: 14px;
+        padding: 2px 6px;
+      }
+      .theater-name {
+        font-size: 13px;
+      }
+      .metric-pill {
+        min-width: 54px;
+      }
+      .metric-val-row {
+        font-size: 12px;
+      }
+      .mini-bar {
+        width: 48px;
+      }
+      #left-dock {
+        width: 148px;
+        max-height: 100%;
+        overflow-y: auto;
+      }
+      .dock-section {
+        padding: 6px 7px;
+      }
+      .layer-toggle {
+        font-size: 11.5px;
+        padding: 4px;
+      }
+      .mode-btn {
+        font-size: 11.5px;
+        padding: 5px 6px;
+        min-height: 30px;
+      }
+      #right-panel {
+        position: fixed;
+        right: 8px;
+        top: 56px;
+        bottom: 46px;
+        width: 248px;
+        max-height: none;
+        transform: translateX(calc(100% + 16px));
+        transition: transform 0.2s ease;
+        z-index: 20;
+      }
+      #right-panel.mobile-open {
+        transform: translateX(0);
+      }
+      #mobile-drawer-toggle {
+        display: inline-flex;
+      }
+      .btn {
+        min-height: 36px;
+        font-size: 12px;
+        padding: 5px 9px;
+      }
+      .legend-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- TOP TELEMETRY BAR -->
+    <header id="top-bar" class="atlas-panel pointer-auto">
+      <div class="theater-badge">
+        <span id="hud-year" class="year-stamp">1885</span>
+        <div class="theater-title-block">
+          <span id="hud-theater" class="theater-name">Congo &amp; Katanga Basin</span>
+          <span id="hud-epoch" class="epoch-sub">Epoch 1 / 12</span>
+        </div>
+      </div>
+
+      <div class="metrics-strip">
+        <div class="metric-pill" title="Regional Sovereignty &amp; Resistance Capacity">
+          <span class="metric-label">Sovereignty</span>
+          <div class="metric-val-row"><span id="hud-sovereignty">68</span>%</div>
+          <div class="mini-bar"><div id="bar-sovereignty" class="mini-bar-fill" style="width:68%;background:#246662;"></div></div>
+        </div>
+        <div class="metric-pill" title="Labor Unrest &amp; Uprising Risk">
+          <span class="metric-label">Unrest</span>
+          <div class="metric-val-row"><span id="hud-unrest">18</span>%</div>
+          <div class="mini-bar"><div id="bar-unrest" class="mini-bar-fill" style="width:18%;background:#9e2f28;"></div></div>
+        </div>
+        <div class="metric-pill" title="Treasury Funds">
+          <span class="metric-label">Treasury</span>
+          <div class="metric-val-row">£<span id="hud-treasury">140</span></div>
+        </div>
+        <div class="metric-pill" title="Diplomatic Capital (Seals)">
+          <span class="metric-label">Diplomacy</span>
+          <div class="metric-val-row"><span id="hud-diplomacy">4</span> ⚷</div>
+        </div>
+
+        <div class="demand-cluster" id="hud-demand-cluster">
+          <div class="demand-chip" title="European Rubber Demand Fulfillment">
+            <span class="dot" style="background:#516b3b;"></span>
+            <span>Rub <b id="dem-rubber">0%</b></span>
+          </div>
+          <div class="demand-chip" title="European Copper Demand Fulfillment">
+            <span class="dot" style="background:#a35f34;"></span>
+            <span>Cop <b id="dem-copper">0%</b></span>
+          </div>
+          <div class="demand-chip" title="European Palm Oil Demand Fulfillment">
+            <span class="dot" style="background:#c48b28;"></span>
+            <span>Oil <b id="dem-palm">0%</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="mobile-drawer-toggle" class="btn btn-icon" title="Toggle Inspector">Info</button>
+        <button id="btn-legend" class="btn btn-icon" title="Atlas Legend &amp; How to Play">?</button>
+        <button id="btn-mute" class="btn btn-icon" title="Toggle Audio">♪</button>
+        <button id="btn-next-turn" class="btn btn-primary">Next 2 Yrs ▸</button>
+      </div>
+    </header>
+
+    <!-- MIDDLE PLAY AREA -->
+    <div id="mid-row">
+      <!-- LEFT OVERLAY & TOOL DOCK -->
+      <aside id="left-dock" class="pointer-auto">
+        <div class="atlas-panel dock-section">
+          <div class="dock-title">
+            <span>Map Overlays</span>
+            <span>4</span>
+          </div>
+          <button class="layer-toggle active" data-layer="indigenous">
+            <span style="display:flex;align-items:center;gap:6px;"><span class="layer-swatch" style="background:#c89852;"></span>Indigenous</span>
+            <span class="layer-status">ON</span>
+          </button>
+          <button class="layer-toggle active" data-layer="colonial">
+            <span style="display:flex;align-items:center;gap:6px;"><span class="layer-swatch" style="background:#9e2f28;"></span>Colonial</span>
+            <span class="layer-status">ON</span>
+          </button>
+          <button class="layer-toggle active" data-layer="flows">
+            <span style="display:flex;align-items:center;gap:6px;"><span class="layer-swatch" style="background:#246662;"></span>Flows</span>
+            <span class="layer-status">ON</span>
+          </button>
+          <button class="layer-toggle active" data-layer="terrain">
+            <span style="display:flex;align-items:center;gap:6px;"><span class="layer-swatch" style="background:#6f805e;"></span>Terrain</span>
+            <span class="layer-status">ON</span>
+          </button>
+        </div>
+
+        <div class="atlas-panel dock-section">
+          <div class="dock-title">
+            <span>Rail &amp; Network</span>
+          </div>
+          <div class="mode-grid">
+            <button id="mode-inspect" class="btn mode-btn active-inspect" data-mode="inspect">◎ Inspect Map</button>
+            <button id="mode-extractive" class="btn mode-btn" data-mode="extractive">═ Extractive Rail</button>
+            <button id="mode-local" class="btn mode-btn" data-mode="local">∿ Local Network</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT CONTEXTUAL INSPECTOR & DIPLOMACY -->
+      <aside id="right-panel" class="atlas-panel pointer-auto">
+        <div class="inspector-tabs">
+          <button class="tab-btn active" data-tab="node">Region &amp; Node</button>
+          <button class="tab-btn" data-tab="diplomacy">Treaties &amp; Rivals</button>
+        </div>
+        <div id="inspector-body">
+          <!-- Populated dynamically by UIController -->
+        </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM DISPATCH BAR -->
+    <footer id="bottom-bar" class="atlas-panel pointer-auto">
+      <span class="dispatch-tag" id="dispatch-tag">Dispatch</span>
+      <div id="dispatch-text">Select a map node to inspect reserves, trace rail corridors, or negotiate treaties.</div>
+      <div class="zoom-controls">
+        <button id="btn-theater-switch" class="btn" style="min-height:30px;padding:3px 8px;font-size:12px;">Theaters</button>
+        <button id="btn-zoom-out" class="btn btn-icon" style="min-height:30px;min-width:30px;">−</button>
+        <button id="btn-zoom-reset" class="btn btn-icon" style="min-height:30px;min-width:30px;">⌖</button>
+        <button id="btn-zoom-in" class="btn btn-icon" style="min-height:30px;min-width:30px;">+</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="atlas-panel title-card">
+      <div class="title-ornament">Historical Cartography Systems Simulator • 1885–1909</div>
+      <h1 class="title-main">BORDERS OF EXTRACTION</h1>
+      <p class="title-sub">
+        Examine how 19th-century European demand for rubber, copper, and palm oil forged artificial colonial borders—and how regional polities resisted through highland defense and diplomatic modernization.
+      </p>
+
+      <div class="scenario-grid" id="scenario-cards">
+        <div class="scenario-card selected" data-scenario="congo">
+          <div class="sc-era">1885–1909 • CENTRAL AFRICA</div>
+          <div class="sc-name">Congo &amp; Katanga Basin</div>
+          <div class="sc-desc">Balance extractive rubber &amp; copper rail corridors against Kuba/Luba sovereignty, mine depletion, and labor uprisings.</div>
+        </div>
+        <div class="scenario-card" data-scenario="ethiopia">
+          <div class="sc-era">1885–1909 • HORN OF AFRICA</div>
+          <div class="sc-name">Ethiopia &amp; Adwa Highlands</div>
+          <div class="sc-desc">Leverage mountainous highland terrain, modernized arms, and rival Red Sea ports to repel imperial incursions.</div>
+        </div>
+        <div class="scenario-card" data-scenario="siam">
+          <div class="sc-era">1885–1909 • SOUTHEAST ASIA</div>
+          <div class="sc-name">Siam &amp; Mekong Basin</div>
+          <div class="sc-desc">Play British and French ambitions against each other with buffer-state treaties and integrated domestic railways.</div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button id="start-btn" class="btn btn-primary">BEGIN SURVEY</button>
+        <button id="title-legend-btn" class="btn">Atlas Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY / LEGEND MODAL -->
+  <div id="legend-modal" class="modal-backdrop">
+    <div class="atlas-panel modal-box">
+      <div class="modal-header">
+        <h2>Cartographer's Field Guide</h2>
+        <button id="close-legend-btn" class="btn btn-icon">✕</button>
+      </div>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <strong>═ Extractive Rail Corridors</strong><br>
+          Connect inland mines &amp; plantations directly to coastal export ports. High European profit &amp; demand fulfillment, but raises <em>Labor Unrest</em>, drains reserves faster, and erodes <em>Sovereignty</em>.
+        </div>
+        <div class="legend-item">
+          <strong>∿ Integrated Local Networks</strong><br>
+          Connect regional capitals &amp; inland towns to each other. Boosts <em>Sovereignty</em>, calms <em>Labor Unrest</em>, and strengthens domestic resilience against partition.
+        </div>
+        <div class="legend-item">
+          <strong>▲ Highland Defense &amp; Terrain</strong><br>
+          Fortifying highland bastions multiplies defense against imperial columns (as at Adwa). Jungles &amp; mountains increase rail build costs.
+        </div>
+        <div class="legend-item">
+          <strong>⚷ Border Treaties &amp; Rivals</strong><br>
+          Use <em>Treaties &amp; Rivals</em> to exploit inter-imperial rivalries (France vs. Britain or Italy), ratify buffer-state treaties, and push back artificial colonial borders.
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--ink-secondary);margin:8px 0 14px 0;">
+        <strong>Controls:</strong> Click/tap any map medallion to inspect it. Choose <em>Extractive Rail</em> or <em>Local Network</em>, then click two highlighted nodes (or click a corridor button in the inspector) to lay track. Drag the map to pan, scroll or use +/− to zoom, and press <strong>Next 2 Yrs</strong> to advance history from 1885 to 1909.
+      </p>
+      <div style="text-align:right;">
+        <button id="legend-ok-btn" class="btn btn-primary">Return to Atlas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORICAL REPORT MODAL -->
+  <div id="report-modal" class="modal-backdrop">
+    <div class="atlas-panel modal-box">
+      <div class="modal-header">
+        <h2 id="report-title">Historical Geographer's Report (1909)</h2>
+      </div>
+      <div id="report-grade" class="report-grade">Sovereign Modernization</div>
+      <p id="report-summary" style="font-size:14px;line-height:1.45;margin:6px 0 12px 0;"></p>
+      <div class="report-stats" id="report-stats"></div>
+      <div id="report-takeaway" style="padding:10px 12px;background:rgba(158,127,79,0.14);border-left:3px solid var(--accent-crimson);font-size:13px;line-height:1.4;margin-bottom:16px;"></div>
+      <div class="cta-row">
+        <button id="btn-replay" class="btn btn-primary">Survey Again</button>
+        <button id="btn-change-theater" class="btn">Select Theater</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Manchester Mill &amp; Steam</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-indigo: #0f1c2e;
+      --plate-bg: rgba(13, 25, 42, 0.92);
+      --plate-bg-soft: rgba(18, 34, 56, 0.88);
+      --brass: #c89b54;
+      --brass-bright: #e5c07b;
+      --brass-dark: #7a5a2b;
+      --parchment: #f0e4cd;
+      --muted: #a9bcd0;
+      --brick: #c04d3a;
+      --clean-blue: #66c7f4;
+      --health-green: #5dc283;
+      --morale-gold: #e8b84b;
+      --danger: #e2554c;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-indigo);
+      color: var(--parchment);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hud-hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD BAR */
+    #top-hud {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--brass);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(229, 192, 123, 0.18);
+      border-radius: 6px;
+      padding: 7px 12px;
+      margin-left: 44px; /* Keep clear of top-left host menu on phones */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      min-width: 68px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--parchment);
+      line-height: 1.25;
+    }
+
+    .stat-value.positive { color: var(--health-green); }
+    .stat-value.negative { color: var(--danger); }
+    .stat-value.gold { color: var(--brass-bright); }
+
+    .gauge-block {
+      display: flex;
+      flex-direction: column;
+      width: 108px;
+      gap: 3px;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .gauge-header span:last-child {
+      font-family: 'SpaceMono', monospace;
+      color: var(--parchment);
+      font-size: 11px;
+    }
+
+    .gauge-track {
+      height: 8px;
+      background: rgba(5, 11, 20, 0.85);
+      border: 1px solid rgba(200, 155, 84, 0.45);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 80%;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #273e5c 0%, #16263b 100%);
+      color: var(--parchment);
+      border: 1.5px solid var(--brass);
+      border-radius: 5px;
+      padding: 6px 10px;
+      min-height: 36px;
+      min-width: 36px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      position: relative;
+    }
+
+    .brass-btn:hover {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #324f75 0%, #1d324d 100%);
+    }
+
+    .brass-btn:active {
+      transform: scale(0.96);
+    }
+
+    .brass-btn.active {
+      background: linear-gradient(180deg, #b8873d 0%, #865e23 100%);
+      color: #0e1724;
+      border-color: #f4d89b;
+    }
+
+    .brass-btn.primary {
+      background: linear-gradient(180deg, #d6a452 0%, #9b6c26 100%);
+      color: #0e1724;
+      border-color: #f6ddb0;
+      font-size: 15px;
+      padding: 10px 22px;
+      min-height: 44px;
+    }
+
+    .brass-btn.danger-btn {
+      background: linear-gradient(180deg, #b63d34 0%, #7d231d 100%);
+      border-color: #f29a93;
+      color: #fff3f0;
+    }
+
+    .brass-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--clean-blue);
+      border: 1.5px solid #0e1724;
+      display: none;
+    }
+    .badge-dot.visible { display: block; }
+
+    /* EVENT / CRISIS BANNER */
+    #event-banner-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 6px;
+      pointer-events: none;
+      min-height: 32px;
+    }
+
+    #event-banner {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid var(--brass);
+      background: rgba(16, 28, 46, 0.94);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    #event-banner.visible { display: inline-flex; }
+    #event-banner.crisis {
+      border-color: var(--danger);
+      background: rgba(66, 18, 18, 0.94);
+      color: #ffdcd8;
+    }
+    #event-banner.surge {
+      border-color: var(--clean-blue);
+      background: rgba(13, 48, 68, 0.94);
+      color: #d6f3ff;
+    }
+
+    /* REFORM & POLICY DRAWER */
+    #reform-panel {
+      pointer-events: auto;
+      position: fixed;
+      top: 72px;
+      right: 12px;
+      width: min(330px, calc(100vw - 24px));
+      max-height: calc(100dvh - 170px);
+      overflow-y: auto;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--brass);
+      border-radius: 6px;
+      padding: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      z-index: 20;
+    }
+
+    #reform-panel.open { display: flex; }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(200, 155, 84, 0.35);
+      padding-bottom: 6px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      letter-spacing: 0.04em;
+    }
+
+    .reform-card {
+      background: rgba(20, 38, 62, 0.85);
+      border: 1px solid rgba(200, 155, 84, 0.45);
+      border-radius: 5px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .reform-card.enacted {
+      border-color: var(--health-green);
+      background: rgba(20, 52, 42, 0.72);
+    }
+
+    .reform-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reform-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--parchment);
+    }
+
+    .reform-desc {
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    /* BOTTOM DOCK */
+    #bottom-dock {
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #tool-palette {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--brass);
+      border-radius: 6px;
+      padding: 6px 8px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      min-height: 48px;
+      padding: 5px 8px;
+      background: rgba(24, 42, 68, 0.85);
+      border: 1.5px solid rgba(200, 155, 84, 0.45);
+      border-radius: 5px;
+      color: var(--parchment);
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .tool-btn:hover { border-color: var(--brass-bright); }
+    .tool-btn.active {
+      background: linear-gradient(180deg, #b8873d 0%, #865e23 100%);
+      color: #0e1724;
+      border-color: #f6ddb0;
+    }
+
+    .tool-name {
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1.15;
+    }
+
+    .tool-cost {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    #tile-inspector {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--plate-bg);
+      border: 1.5px solid var(--brass);
+      border-radius: 6px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      min-height: 60px;
+      max-width: 430px;
+    }
+
+    .inspector-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .inspector-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--brass-bright);
+    }
+
+    .inspector-meta {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* TITLE & GAMEOVER OVERLAYS */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(11, 22, 38, 0.45) 0%, rgba(7, 14, 24, 0.82) 100%);
+      pointer-events: auto;
+    }
+
+    .modal-overlay.hidden {
+      display: none !important;
+      pointer-events: none;
+    }
+
+    .blueprint-card {
+      width: min(500px, 100%);
+      background: rgba(13, 25, 42, 0.95);
+      border: 2px solid var(--brass);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(229, 192, 123, 0.25);
+      border-radius: 8px;
+      padding: 22px 26px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-eyebrow {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: clamp(26px, 4.5vw, 38px);
+      line-height: 1.1;
+      color: var(--parchment);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    }
+
+    .card-subtitle {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .brief-list {
+      text-align: left;
+      margin: 2px 0;
+      padding: 10px 14px;
+      background: rgba(8, 17, 30, 0.72);
+      border: 1px solid rgba(200, 155, 84, 0.35);
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--parchment);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .brief-list strong { color: var(--brass-bright); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* COMPACT / MOBILE LANDSCAPE ADJUSTMENTS */
+    @media (max-width: 900px) {
+      #top-hud {
+        padding: 5px 8px;
+        gap: 6px 8px;
+      }
+      .stat-block { min-width: 54px; }
+      .stat-value { font-size: 13px; }
+      .gauge-block { width: 82px; }
+      .tool-btn { min-width: 56px; min-height: 44px; padding: 4px 5px; }
+      .tool-name { font-size: 11px; }
+      #tile-inspector { padding: 6px 8px; max-width: 300px; }
+      .inspector-title { font-size: 13px; }
+      .inspector-meta { font-size: 11px; }
+    }
+
+    @media (max-height: 460px) {
+      #ui-layer { padding: 4px 8px; }
+      #top-hud { padding: 4px 8px; gap: 4px 6px; margin-left: 44px; flex-wrap: nowrap; }
+      .hud-group { gap: 7px; flex-wrap: nowrap; }
+      .stat-block { min-width: 46px; }
+      .stat-label { font-size: 9px; }
+      .stat-value { font-size: 12px; }
+      .gauge-block { width: 64px; }
+      .gauge-header { font-size: 9px; }
+      .brass-btn { min-height: 30px; min-width: 30px; padding: 3px 7px; font-size: 11px; }
+      .tool-btn { min-width: 50px; min-height: 38px; padding: 3px 5px; }
+      .tool-name { font-size: 10px; }
+      .tool-cost { font-size: 10px; }
+      #tile-inspector { min-height: 44px; padding: 4px 8px; gap: 8px; max-width: 280px; }
+      .inspector-title { font-size: 12px; }
+      .inspector-meta { font-size: 10px; }
+      .blueprint-card { padding: 12px 16px; gap: 6px; }
+      .card-title { font-size: 24px; }
+      .card-subtitle { font-size: 12px; }
+      .brief-list { font-size: 11px; padding: 6px 10px; gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- TOP HUD -->
+    <div id="top-hud" class="hud-hidden">
+      <div class="hud-group">
+        <div class="stat-block">
+          <span class="stat-label" id="hud-year">YEAR 1820</span>
+          <span class="stat-value gold" id="hud-treasury">£240</span>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">NET / TICK</span>
+          <span class="stat-value positive" id="hud-income">+£12</span>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">TEXTILES</span>
+          <span class="stat-value" id="hud-output">30 / 450</span>
+        </div>
+        <div class="stat-block">
+          <span class="stat-label">WORKFORCE</span>
+          <span class="stat-value" id="hud-workers">20 / 16</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="gauge-block">
+          <div class="gauge-header"><span>Air</span><span id="val-air">88%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="bar-air" style="background: var(--clean-blue);"></div></div>
+        </div>
+        <div class="gauge-block">
+          <div class="gauge-header"><span>Health</span><span id="val-health">86%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="bar-health" style="background: var(--health-green);"></div></div>
+        </div>
+        <div class="gauge-block">
+          <div class="gauge-header"><span>Morale</span><span id="val-morale">80%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" id="bar-morale" style="background: var(--morale-gold);"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="brass-btn" id="btn-pause" title="Pause / Resume">||</button>
+        <button class="brass-btn active" id="btn-speed-1" title="Normal Speed">1×</button>
+        <button class="brass-btn" id="btn-speed-2" title="Fast Speed">2×</button>
+        <button class="brass-btn" id="btn-reforms">Reforms<span class="badge-dot" id="reform-badge"></span></button>
+        <button class="brass-btn" id="btn-mute" title="Mute Audio">SFX</button>
+      </div>
+    </div>
+
+    <!-- EVENT / CRISIS BANNER -->
+    <div id="event-banner-wrap">
+      <div id="event-banner">
+        <span id="event-banner-text"></span>
+        <button class="brass-btn danger-btn" id="btn-quick-arbitrate" style="display:none; min-height:28px; padding:3px 9px; font-size:12px;">Arbitrate £60</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK -->
+    <div id="bottom-dock" class="hud-hidden">
+      <div id="tool-palette">
+        <button class="tool-btn active" data-tool="inspect">
+          <span class="tool-name">Inspect</span>
+          <span class="tool-cost">Upgrade</span>
+        </button>
+        <button class="tool-btn" data-tool="cottage">
+          <span class="tool-name">Loom</span>
+          <span class="tool-cost">£30</span>
+        </button>
+        <button class="tool-btn" data-tool="canal">
+          <span class="tool-name">Canal</span>
+          <span class="tool-cost">£25</span>
+        </button>
+        <button class="tool-btn" data-tool="tenement">
+          <span class="tool-name">Tenement</span>
+          <span class="tool-cost">£35</span>
+        </button>
+        <button class="tool-btn" data-tool="park">
+          <span class="tool-name">Park</span>
+          <span class="tool-cost">£45</span>
+        </button>
+        <button class="tool-btn" data-tool="demolish">
+          <span class="tool-name">Clear</span>
+          <span class="tool-cost">+50%</span>
+        </button>
+      </div>
+
+      <div id="tile-inspector">
+        <div class="inspector-text">
+          <span class="inspector-title" id="insp-title">Surveyor Ready</span>
+          <span class="inspector-meta" id="insp-meta">Tap a grid lot to build, or tap an existing mill/canal to upgrade.</span>
+        </div>
+        <button class="brass-btn primary" id="btn-upgrade" style="display:none; padding:6px 12px; min-height:40px; font-size:13px;">Upgrade</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFORMS & POLICY DRAWER -->
+  <aside id="reform-panel">
+    <div class="panel-header">
+      <span class="panel-title">Council Reforms &amp; Policy</span>
+      <button class="brass-btn" id="btn-close-reforms" style="min-height:30px; padding:2px 8px;">✕</button>
+    </div>
+    <div id="reform-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </aside>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-overlay">
+    <div class="blueprint-card">
+      <span class="card-eyebrow">Municipal Industrial Survey • 1820–1875</span>
+      <h1 class="card-title">Manchester Mill &amp; Steam</h1>
+      <p class="card-subtitle">Guide a 19th-century textile town from water-powered cottage looms to coal-fired Watt steam mills, iron railways, and civic labor reforms.</p>
+      <div class="brief-list">
+        <div><strong>Mechanize:</strong> Upgrade <em>Looms → Waterwheels → Watt Steam Mills</em> and <em>Canals → Railways</em> to multiply textile output.</div>
+        <div><strong>Confront Crises:</strong> Coal soot triggers <em>Smog Blackouts</em>, overcrowded tenements spread <em>Disease</em>, and low morale sparks <em>General Strikes</em>.</div>
+        <div><strong>Charter Goal:</strong> Reach <strong>450 Textile Output</strong> with Air ≥ 45%, Health ≥ 55%, and no active Strike—or continue in Endless Mode.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="brass-btn primary" id="btn-start-game">Begin Survey</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / VICTORY OVERLAY -->
+  <div id="gameover-overlay" class="modal-overlay hidden">
+    <div class="blueprint-card">
+      <span class="card-eyebrow" id="end-eyebrow">Royal Charter Awarded</span>
+      <h2 class="card-title" id="end-title">Manchester Flourishes</h2>
+      <p class="card-subtitle" id="end-summary"></p>
+      <div class="brief-list" id="end-stats"></div>
+      <div class="modal-actions">
+        <button class="brass-btn primary" id="btn-continue-endless" style="display:none;">Continue Endless</button>
+        <button class="brass-btn primary" id="btn-restart-game">New Survey</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

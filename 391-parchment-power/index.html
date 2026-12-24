@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Parchment &amp; Power — Enlightenment Constitutional Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #2b1d12;
+      --ink-muted: #5c432e;
+      --parchment: #f4e8ce;
+      --parchment-deep: #e7d4ae;
+      --parchment-dark: #d7be8f;
+      --brass: #b88a36;
+      --brass-bright: #e0b963;
+      --brass-dark: #6e4e1c;
+      --crimson: #a82c24;
+      --crimson-bright: #d44238;
+      --cobalt: #234f82;
+      --cobalt-bright: #3771b5;
+      --emerald: #236b4e;
+      --emerald-bright: #33946d;
+      --walnut: #24160e;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--walnut);
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Diegetic HUD overlay layer */
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Bar */
+    #top-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(246, 235, 210, 0.95), rgba(231, 212, 174, 0.94));
+      border: 2px solid var(--brass);
+      box-shadow: 0 4px 16px rgba(18, 9, 4, 0.45), inset 0 1px 0 rgba(255, 249, 232, 0.8);
+      border-radius: 6px;
+      padding: 6px 12px;
+      min-height: 54px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .crisis-badge {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding-right: 10px;
+      border-right: 1px solid rgba(110, 78, 28, 0.35);
+    }
+
+    .crisis-badge .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .crisis-badge .value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .quills-badge {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .quills-badge .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .quills-badge .value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brass-dark);
+    }
+
+    /* Live Balance Gauges */
+    #gauges-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(105px, 1fr));
+      gap: 10px;
+      flex: 1;
+      max-width: 620px;
+    }
+
+    .gauge {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .gauge-name {
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .gauge-val {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      background: rgba(43, 29, 18, 0.16);
+      border: 1px solid var(--brass-dark);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .gauge-safe {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dashed rgba(43, 29, 18, 0.45);
+      border-right: 1px dashed rgba(43, 29, 18, 0.45);
+      pointer-events: none;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 4px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .gauge.danger .gauge-val {
+      color: var(--crimson);
+      animation: pulseText 0.8s infinite alternate;
+    }
+
+    .gauge.danger .gauge-track {
+      border-color: var(--crimson);
+      box-shadow: 0 0 8px rgba(168, 44, 36, 0.55);
+    }
+
+    @keyframes pulseText {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
+    /* Action Buttons */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      border-radius: 5px;
+      padding: 8px 14px;
+      min-height: 38px;
+      cursor: pointer;
+      border: 2px solid var(--brass-dark);
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #b8372e, #8a211a);
+      color: #fdf6e6;
+      border-color: #d9a84e;
+      box-shadow: 0 2px 8px rgba(43, 18, 10, 0.4);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, #e0bd6d, #b88a36);
+      color: #24160e;
+      border-color: #6e4e1c;
+      box-shadow: 0 2px 6px rgba(43, 18, 10, 0.3);
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-ghost {
+      background: rgba(244, 232, 206, 0.9);
+      color: var(--ink);
+      border-color: var(--brass);
+      padding: 6px 10px;
+      min-width: 38px;
+    }
+
+    /* Upper-left parchment Crisis Toast (never overlaps blueprint slots) */
+    #crisis-banner {
+      position: fixed;
+      top: 72px;
+      left: 18px;
+      pointer-events: none;
+      max-width: 310px;
+      background: linear-gradient(180deg, rgba(46, 23, 14, 0.93), rgba(32, 16, 10, 0.93));
+      color: #f9edd4;
+      border: 2px solid var(--brass-bright);
+      border-radius: 6px;
+      padding: 8px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      text-align: left;
+      z-index: 15;
+    }
+
+    #crisis-banner.danger {
+      border-color: #e05248;
+      background: linear-gradient(180deg, rgba(84, 22, 18, 0.95), rgba(48, 13, 10, 0.95));
+    }
+
+    #crisis-banner.safe {
+      border-color: #4fb085;
+      background: linear-gradient(180deg, rgba(24, 62, 46, 0.94), rgba(16, 42, 31, 0.94));
+    }
+
+    #crisis-banner-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--brass-bright);
+      letter-spacing: 0.04em;
+    }
+
+    #crisis-banner-desc {
+      font-size: 13px;
+      line-height: 1.3;
+      margin-top: 2px;
+      color: #f3e4c6;
+    }
+
+    /* Bottom Dock: Tooltip + Module Tray */
+    #bottom-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    #module-tooltip {
+      pointer-events: none;
+      max-width: 680px;
+      width: fit-content;
+      background: rgba(38, 24, 15, 0.94);
+      color: #f6ead1;
+      border: 1.5px solid var(--brass-bright);
+      border-radius: 6px;
+      padding: 6px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #tooltip-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brass-bright);
+    }
+
+    #tooltip-philosopher {
+      font-size: 12px;
+      font-style: italic;
+      color: #d6c096;
+    }
+
+    #tooltip-desc {
+      font-size: 13px;
+      color: #f7eedb;
+    }
+
+    #module-tray {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+      max-width: 1040px;
+      background: linear-gradient(180deg, rgba(242, 229, 200, 0.96), rgba(224, 203, 161, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 8px;
+      padding: 7px 9px;
+      box-shadow: 0 -4px 18px rgba(18, 9, 4, 0.45), inset 0 1px 0 rgba(255, 249, 232, 0.8);
+    }
+
+    .mod-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: linear-gradient(180deg, #faf2df, #ebd9b4);
+      border: 1.5px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 5px 4px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      text-align: center;
+      min-height: 76px;
+    }
+
+    .mod-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--crimson);
+      box-shadow: 0 3px 10px rgba(43, 29, 18, 0.25);
+    }
+
+    .mod-card.selected {
+      border: 2px solid var(--crimson);
+      background: linear-gradient(180deg, #fff8e6, #f5dfa8);
+      box-shadow: 0 0 0 2px rgba(212, 66, 56, 0.35), 0 4px 12px rgba(43, 29, 18, 0.3);
+      transform: translateY(-3px);
+    }
+
+    .mod-card.placed {
+      background: linear-gradient(180deg, #e7e1cf, #d8ccb1);
+      border-color: var(--emerald);
+      opacity: 0.88;
+    }
+
+    .mod-card img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .mod-card-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.12;
+      color: var(--ink);
+      overflow-wrap: break-word;
+    }
+
+    .mod-card-tag {
+      font-size: 10px;
+      color: var(--ink-muted);
+      line-height: 1.05;
+    }
+
+    .mod-wired-badge {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--emerald);
+      color: #f7f2e3;
+      padding: 1px 4px;
+      border-radius: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Fullscreen Overlays (Title, Amendment Modal, Endgame) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(24, 14, 8, 0.42), rgba(16, 8, 4, 0.78));
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .parchment-panel {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      background: linear-gradient(180deg, #f9f0dc, #ead7b1);
+      border: 3px solid var(--brass);
+      outline: 2px solid var(--brass-dark);
+      outline-offset: -8px;
+      border-radius: 8px;
+      padding: 24px 28px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .title-seal {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 8px;
+      display: block;
+      filter: drop-shadow(0 4px 8px rgba(24, 12, 6, 0.45));
+    }
+
+    .title-heading {
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .title-sub {
+      font-size: clamp(14px, 2vw, 17px);
+      color: var(--ink-muted);
+      margin: 6px 0 16px;
+      font-style: italic;
+    }
+
+    .title-brief {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink);
+      background: rgba(255, 250, 238, 0.55);
+      border: 1px solid rgba(110, 78, 28, 0.35);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 0 auto 18px;
+      text-align: left;
+    }
+
+    .btn-xl {
+      font-size: 17px;
+      padding: 11px 28px;
+      min-height: 46px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Amendment Modal Cards */
+    .amendment-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 10px;
+      text-align: left;
+    }
+
+    .amend-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #fcf5e5, #ecdab6);
+      border: 2px solid var(--brass);
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .amend-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--crimson);
+      box-shadow: 0 6px 14px rgba(36, 22, 14, 0.25);
+    }
+
+    .amend-card h4 {
+      margin: 0 0 3px;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .amend-card .tactic {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brass-dark);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .amend-card p {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      line-height: 1.3;
+      color: var(--ink-muted);
+    }
+
+    .amend-effects {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      border-top: 1px solid rgba(110, 78, 28, 0.25);
+      padding-top: 5px;
+    }
+
+    /* Endgame Breakdown */
+    .principle-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin: 12px 0 18px;
+      text-align: left;
+    }
+
+    .principle-item {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(110, 78, 28, 0.3);
+      background: rgba(255, 250, 238, 0.6);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .principle-item.held {
+      border-color: var(--emerald);
+      color: #194d38;
+    }
+
+    .principle-item.failed {
+      border-color: var(--crimson);
+      color: #7c1f19;
+    }
+
+    /* Responsive tuning for compact editor pane & mobile landscape */
+    @media (max-width: 960px) {
+      #top-bar {
+        padding: 4px 8px;
+        gap: 6px;
+        min-height: 42px;
+      }
+      .status-pill {
+        gap: 6px;
+      }
+      .crisis-badge {
+        padding-right: 6px;
+      }
+      #gauges-row {
+        grid-template-columns: repeat(4, minmax(58px, 1fr));
+        gap: 5px;
+        min-width: 0;
+      }
+      .gauge {
+        min-width: 0;
+      }
+      .gauge-head {
+        font-size: 10.5px;
+      }
+      .top-actions {
+        gap: 5px;
+      }
+      .btn {
+        font-size: 12px;
+        padding: 5px 9px;
+        min-height: 34px;
+      }
+      .btn-ghost {
+        padding: 4px 7px;
+        min-width: 34px;
+      }
+      #module-tray {
+        gap: 4px;
+        padding: 5px 6px;
+      }
+      .mod-card {
+        min-height: 60px;
+        padding: 4px 2px;
+      }
+      .mod-card img {
+        width: 26px;
+        height: 26px;
+      }
+      .mod-card-name {
+        font-size: 10px;
+      }
+      .mod-card-tag {
+        display: none;
+      }
+      .parchment-panel {
+        padding: 16px 18px;
+      }
+      .amendment-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #hud-layer {
+        padding: 4px 8px;
+      }
+      #top-bar {
+        min-height: 38px;
+        padding: 3px 7px;
+      }
+      .crisis-badge .label, .quills-badge .label {
+        font-size: 9px;
+      }
+      .crisis-badge .value, .quills-badge .value {
+        font-size: 12px;
+      }
+      #crisis-banner {
+        top: 48px;
+        left: 10px;
+        max-width: 215px;
+        padding: 5px 8px;
+      }
+      #crisis-banner-title {
+        font-size: 12px;
+      }
+      #crisis-banner-desc {
+        font-size: 10.5px;
+      }
+      #bottom-dock {
+        gap: 3px;
+      }
+      #module-tooltip {
+        padding: 2px 9px;
+        gap: 6px;
+      }
+      #tooltip-title {
+        font-size: 11.5px;
+      }
+      #tooltip-philosopher {
+        font-size: 10.5px;
+      }
+      #tooltip-desc {
+        font-size: 11px;
+      }
+      .mod-card {
+        min-height: 50px;
+      }
+      .mod-card img {
+        width: 22px;
+        height: 22px;
+      }
+      .title-seal {
+        width: 52px;
+        height: 52px;
+      }
+      .title-brief {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="hud-layer" class="hidden">
+    <header id="top-bar">
+      <div class="status-pill">
+        <div class="crisis-badge">
+          <span class="label">Stress Test</span>
+          <span class="value" id="hud-crisis-count">Crisis 1 / 4</span>
+        </div>
+        <div class="quills-badge">
+          <span class="label">Quills</span>
+          <span class="value" id="hud-quills">2</span>
+        </div>
+      </div>
+
+      <div id="gauges-row">
+        <div class="gauge" id="gauge-exec">
+          <div class="gauge-head">
+            <span class="gauge-name">Executive</span>
+            <span class="gauge-val" id="val-exec">50</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-safe" style="left:25%;width:47%;"></div>
+            <div class="gauge-fill" id="fill-exec" style="background:var(--crimson);"></div>
+          </div>
+        </div>
+        <div class="gauge" id="gauge-leg">
+          <div class="gauge-head">
+            <span class="gauge-name">Legislature</span>
+            <span class="gauge-val" id="val-leg">50</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-safe" style="left:25%;width:47%;"></div>
+            <div class="gauge-fill" id="fill-leg" style="background:var(--cobalt);"></div>
+          </div>
+        </div>
+        <div class="gauge" id="gauge-jud">
+          <div class="gauge-head">
+            <span class="gauge-name">Judiciary</span>
+            <span class="gauge-val" id="val-jud">50</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-safe" style="left:25%;width:47%;"></div>
+            <div class="gauge-fill" id="fill-jud" style="background:#3e67a8;"></div>
+          </div>
+        </div>
+        <div class="gauge" id="gauge-lib">
+          <div class="gauge-head">
+            <span class="gauge-name">Liberty</span>
+            <span class="gauge-val" id="val-lib">50</span>
+          </div>
+          <div class="gauge-track">
+            <div class="gauge-safe" style="left:45%;width:55%;"></div>
+            <div class="gauge-fill" id="fill-lib" style="background:var(--emerald);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-amend" class="btn btn-brass hidden" type="button">Draft Amendment</button>
+        <button id="btn-crisis" class="btn btn-primary" type="button">Run Stress Test</button>
+        <button id="btn-mute" class="btn btn-ghost" type="button" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <div id="crisis-banner" class="hidden">
+      <div id="crisis-banner-title"></div>
+      <div id="crisis-banner-desc"></div>
+    </div>
+
+    <div id="bottom-dock">
+      <div id="module-tooltip">
+        <span id="tooltip-title">Constitutional Blueprint</span>
+        <span id="tooltip-philosopher">Salon Drafting Table</span>
+        <span id="tooltip-desc">Select a module below and tap any slot—or drag directly onto the parchment—to wire checks and balances.</span>
+      </div>
+      <div id="module-tray"></div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="parchment-panel">
+      <img src="assets/sprites/wax_seal.png" alt="Constitutional Seal" class="title-seal">
+      <h1 class="title-heading">Parchment &amp; Power</h1>
+      <p class="title-sub">An 18th-Century Enlightenment Constitutional Simulator</p>
+      <div class="title-brief">
+        <strong>Your Charge:</strong> Wire institutional modules inspired by Locke, Montesquieu, Voltaire, and Rousseau onto the state blueprint. Keep Executive, Legislative, and Judicial power in check—removing safeguards lets one branch seize absolute power—and survive all four Stress-Test Crises to ratify a Stable Constitution.
+      </div>
+      <button id="btn-start" class="btn btn-primary btn-xl" type="button">Begin Drafting</button>
+    </div>
+  </div>
+
+  <!-- Emergency Amendment Modal -->
+  <div id="amendment-overlay" class="overlay-backdrop hidden">
+    <div class="parchment-panel" style="max-width:700px;">
+      <h2 style="margin:0;font-size:24px;">Emergency Constitutional Amendment</h2>
+      <p id="amendment-context" style="margin:6px 0 0;font-size:14px;color:var(--ink-muted);"></p>
+      <div class="amendment-grid" id="amendment-options"></div>
+      <button id="btn-amend-cancel" class="btn btn-ghost" type="button" style="margin-top:4px;">Hold Current Charter</button>
+    </div>
+  </div>
+
+  <!-- Ratification / Collapse Endgame Overlay -->
+  <div id="endgame-overlay" class="overlay-backdrop hidden">
+    <div class="parchment-panel" style="max-width:620px;">
+      <img id="endgame-seal" src="assets/sprites/wax_seal.png" alt="Seal" class="title-seal">
+      <h2 id="endgame-title" style="margin:0;font-size:30px;">Constitution Ratified</h2>
+      <p id="endgame-subtitle" class="title-sub" style="margin:4px 0 10px;"></p>
+      <div id="endgame-score" style="font-size:15px;font-weight:700;color:var(--brass-dark);margin-bottom:8px;"></div>
+      <div class="principle-list" id="endgame-principles"></div>
+      <button id="btn-retry" class="btn btn-primary btn-xl" type="button">Draft New Constitution</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
